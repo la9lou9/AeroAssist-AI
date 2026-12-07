@@ -38,3 +38,47 @@ mlruns/
 # OS files
 Thumbs.db
 .DS_Store
+# Python virtual environments
+.venv/
+.venv-*/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# ML models and checkpoints
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.onnx
+checkpoints/
+
+# Cache
+.cache/
+.huggingface/
+
+# Logs
+*.log
+logs/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
