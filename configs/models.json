@@ -1,0 +1,78 @@
+
+{
+    "device": "cpu",
+
+    "sentiment": {
+        "provider": "huggingface",
+        "model_id": "cardiffnlp/twitter-roberta-base-sentiment-latest",
+        "task": "text-classification",
+        "labels": [
+            "negative",
+            "neutral",
+            "positive"
+        ]
+    },
+
+    "emotion": {
+        "provider": "huggingface",
+        "model_id": "SamLowe/roberta-base-go_emotions",
+        "task": "text-classification",
+        "multi_label": true
+    },
+
+    "intent": {
+        "provider": "huggingface",
+        "model_id": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli",
+        "task": "zero-shot-classification",
+        "labels": [
+            "check flight status",
+            "find departure gate",
+            "check baggage allowance",
+            "report lost baggage",
+            "request airport directions",
+            "request check-in assistance",
+            "request special assistance",
+            "request airport service information",
+            "file a complaint",
+            "request human assistance",
+            "greeting",
+            "other request"
+        ]
+    },
+
+    "topic": {
+        "provider": "huggingface",
+        "model_id": "MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli",
+        "task": "zero-shot-classification",
+        "labels": [
+            "flight information",
+            "baggage",
+            "airport navigation",
+            "security regulations",
+            "check-in",
+            "airport services",
+            "accessibility",
+            "customer support",
+            "general conversation"
+        ]
+    },
+
+    "slots": {
+        "provider": "gliner",
+        "model_id": "urchade/gliner_small-v2.1",
+        "task": "entity-extraction",
+        "threshold": 0.4,
+        "labels": [
+            "flight number",
+            "airline",
+            "airport",
+            "departure city",
+            "destination city",
+            "date",
+            "time",
+            "gate number",
+            "terminal number",
+            "baggage reference number"
+        ]
+    }
+}
