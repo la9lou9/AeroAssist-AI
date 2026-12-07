@@ -1,52 +1,94 @@
 
-"""Pretrained Whisper speech recognition adapter."""
+"""Speech recognition with Tunisian Derja Whisper."""
 
-import os
+import time
+
 from pathlib import Path
 
 from faster_whisper import WhisperModel
 
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[2]
 
-CACHE_DIR = ROOT_DIR / "models" / "hf-cache" / "hub"
+CACHE_DIR = ROOT / "models" / "hf-cache" / "hub"
+
+DERJA_MODEL = (
+    "TheBiggyBang/whisper-small-tunisian-derja-ct2"
+)
 
 
 class WhisperAdapter:
 
     def __init__(
         self,
-        model_size="base",
+        model_size=DERJA_MODEL,
         device="cpu",
-        compute_type="int8"
+        compute_type="int8",
+        cpu_threads=2,
+        local_files_only=False
     ):
 
-        self.model_size = model_size
+        self.model_id = model_size
+
+        self.device = device
+
+        self.compute_type = compute_type
+
+        self.cpu_threads = cpu_threads
+
+        self.local_files_only = local_files_only
+
+        self.model = None
+
+    def load(self):
+
+        if self.model is not None:
+            return
 
         CACHE_DIR.mkdir(
             parents=True,
             exist_ok=True
         )
 
-        print(f"Loading Whisper {model_size}...")
-
-        self.model = WhisperModel(
-            model_size,
-            device=device,
-            compute_type=compute_type,
-            cpu_threads=min(4, os.cpu_count() or 1),
-            download_root=str(CACHE_DIR)
+        print(
+            f"Loading Whisper: {self.model_id}",
+            flush=True
         )
 
-        print("Whisper is ready.")
+        self.model = WhisperModel(
+            self.model_id,
+            device=self.device,
+            compute_type=self.compute_type,
+            cpu_threads=self.cpu_threads,
+            num_workers=1,
+            download_root=str(CACHE_DIR),
+            local_files_only=self.local_files_only
+        )
+
+        print("Whisper model ready.", flush=True)
 
     def transcribe(self, audio, language=None):
+
+        self.load()
+
+        if language is None:
+
+            if self.model_id == DERJA_MODEL:
+
+                language = "ar"
+
+        if hasattr(audio, "seek"):
+
+            audio.seek(0)
+
+        start = time.perf_counter()
 
         segments, info = self.model.transcribe(
             audio,
             language=language,
             task="transcribe",
             beam_size=3,
+            temperature=0.0,
             vad_filter=True,
             condition_on_previous_text=False
         )
@@ -55,25 +97,36 @@ class WhisperAdapter:
 
         for segment in segments:
 
+            text = segment.text.strip()
+
+            if not text:
+                continue
+
             results.append({
-                "start": segment.start,
-                "end": segment.end,
-                "text": segment.text.strip()
+                "start": round(segment.start, 3),
+                "end": round(segment.end, 3),
+                "text": text
             })
 
-        text = " ".join(
-            item["text"] for item in results
-        ).strip()
+        transcription = " ".join(
+            segment["text"]
+            for segment in results
+        )
+
+        latency_ms = (
+            time.perf_counter() - start
+        ) * 1000
 
         return {
-            "text": text,
+            "text": transcription,
             "language": info.language,
             "language_probability": (
-                info.language_probability
-                if language is None
-                else None
+                float(info.language_probability)
             ),
-            "duration": info.duration,
+            "language_forced": language is not None,
+            "duration": round(info.duration, 3),
             "segments": results,
-            "model": f"whisper-{self.model_size}"
+            "model": self.model_id,
+            "device": self.device,
+            "latency_ms": round(latency_ms, 2)
         }

@@ -1,49 +1,65 @@
 
-"""Command-line interface for speech recognition."""
+"""Command-line interface for Tunisian Derja ASR."""
 
 import argparse
 import json
-import time
+
 from pathlib import Path
+
+from src.asr.whisper_adapter import (
+    WhisperAdapter,
+    DERJA_MODEL
+)
 
 
 def main():
 
     parser = argparse.ArgumentParser(
-        description="AeroAssist Speech-to-Text"
-    )
-
-    parser.add_argument(
-        "--duration",
-        type=int,
-        default=8
+        description="AeroAssist Tunisian Derja ASR"
     )
 
     parser.add_argument(
         "--model",
-        choices=["tiny", "base", "small", "medium"],
-        default="base"
+        choices=["derja", "base"],
+        default="derja"
+    )
+
+    parser.add_argument(
+        "--duration",
+        type=float,
+        default=5
+    )
+
+    parser.add_argument(
+        "--file",
+        type=str
     )
 
     parser.add_argument(
         "--language",
+        choices=["ar", "fr", "en", "auto"],
         default=None
     )
 
     parser.add_argument(
         "--device",
         type=int,
-        default=None
-    )
-
-    parser.add_argument(
-        "--file",
-        type=Path,
-        default=None
+        default=None,
+        help="Microphone device index"
     )
 
     parser.add_argument(
         "--list-devices",
+        action="store_true"
+    )
+
+    parser.add_argument(
+        "--offline",
+        action="store_true"
+    )
+
+    parser.add_argument(
+        "--download-only",
         action="store_true"
     )
 
@@ -54,20 +70,58 @@ def main():
         import sounddevice as sd
 
         print(sd.query_devices())
+
         return
 
-    from src.asr.whisper_adapter import WhisperAdapter
-
-    recognizer = WhisperAdapter(
-        model_size=args.model
+    model_id = (
+        DERJA_MODEL
+        if args.model == "derja"
+        else "base"
     )
 
-    if args.file is not None:
+    language = args.language
 
-        if not args.file.is_file():
-            parser.error("Audio file not found.")
+    if args.model == "derja":
 
-        audio = str(args.file)
+        if language not in {None, "ar"}:
+
+            parser.error(
+                "Use --language ar for the Derja model."
+            )
+
+        language = "ar"
+
+    elif language == "auto":
+
+        language = None
+
+    adapter = WhisperAdapter(
+        model_size=model_id,
+        device="cpu",
+        compute_type="int8",
+        cpu_threads=2,
+        local_files_only=args.offline
+    )
+
+    if args.file:
+
+        path = Path(args.file)
+
+        if not path.is_file():
+
+            parser.error(
+                f"Audio file not found: {path}"
+            )
+
+    adapter.load()
+
+    if args.download_only:
+
+        return
+
+    if args.file:
+
+        audio = str(path)
 
     else:
 
@@ -77,27 +131,16 @@ def main():
             device=args.device
         )
 
-        input("\nPress ENTER to start recording...")
-
         audio = recorder.record(
             duration=args.duration
         )
 
-    print("\nTranscribing audio...")
-
-    start = time.perf_counter()
-
-    result = recognizer.transcribe(
+    result = adapter.transcribe(
         audio,
-        language=args.language
+        language=language
     )
 
-    result["latency_seconds"] = round(
-        time.perf_counter() - start,
-        3
-    )
-
-    print("\n========== ASR RESULT ==========\n")
+    print("\n===== ASR RESULT =====")
 
     print(
         json.dumps(
@@ -108,8 +151,12 @@ def main():
     )
 
     if not result["text"]:
-        print("\nNo speech detected.")
+
+        print(
+            "No speech detected. Please try again."
+        )
 
 
 if __name__ == "__main__":
+
     main()
