@@ -1,0 +1,122 @@
+
+{
+    "embedding": {
+        "model_id": "intfloat/multilingual-e5-small",
+        "device": "cpu",
+        "dimension": 384,
+        "batch_size": 2,
+        "max_length": 512,
+        "cpu_threads": 2
+    },
+    "chunking": {
+        "chunk_size": 220,
+        "overlap": 40
+    },
+    "retrieval": {
+        "top_k": 3
+    },
+    "ingestion": {
+        "timeout_seconds": 12,
+        "max_download_bytes": 5000000
+    },
+    "sources": [
+        {
+            "id": "oaca_assistance",
+            "title": "Passenger assistance",
+            "publisher": "OACA",
+            "scope": "airport:TUN",
+            "url": "https://www.oaca.nat.tn/web/aeroport-tunis-carthage/services-et-facilitations"
+        },
+        {
+            "id": "oaca_services",
+            "title": "Airport services",
+            "publisher": "OACA",
+            "scope": "airport:TUN",
+            "url": "https://www.oaca.nat.tn/web/aeroport-tunis-carthage/services"
+        },
+        {
+            "id": "oaca_arrivals",
+            "title": "Passenger arrivals",
+            "publisher": "OACA",
+            "scope": "airport:TUN",
+            "url": "https://www.oaca.nat.tn/web/aeroport-tunis-carthage/arrival"
+        },
+        {
+            "id": "oaca_transit",
+            "title": "Transit procedures",
+            "publisher": "OACA",
+            "scope": "airport:TUN",
+            "url": "https://www.oaca.nat.tn/web/aeroport-tunis-carthage/connection-flight"
+        },
+        {
+            "id": "oaca_transport_to",
+            "title": "Transport to the airport",
+            "publisher": "OACA",
+            "scope": "airport:TUN",
+            "url": "https://www.oaca.nat.tn/web/aeroport-tunis-carthage/serendreaeroport"
+        },
+        {
+            "id": "oaca_transport_from",
+            "title": "Transport from the airport",
+            "publisher": "OACA",
+            "scope": "airport:TUN",
+            "url": "https://www.oaca.nat.tn/web/aeroport-tunis-carthage/quitter-l-aeroport"
+        },
+        {
+            "id": "tunisair_baggage",
+            "title": "Baggage policies",
+            "publisher": "Tunisair",
+            "scope": "airline:TU",
+            "url": "https://www.tunisair.com/en/guide-utilisateur/prepare-your-luggage"
+        },
+        {
+            "id": "tunisair_checkin",
+            "title": "Online check-in",
+            "publisher": "Tunisair",
+            "scope": "airline:TU",
+            "url": "https://www.tunisair.com/en-tn/guide-utilisateur/online-check"
+        },
+        {
+            "id": "tunisair_assistance",
+            "title": "Special assistance",
+            "publisher": "Tunisair",
+            "scope": "airline:TU",
+            "url": "https://www.tunisair.com/en-fr/guide-utilisateur/travel-carefree-ask-special-assistance"
+        },
+        {
+            "id": "tunisair_customer_care",
+            "title": "Customer care",
+            "publisher": "Tunisair",
+            "scope": "airline:TU",
+            "url": "https://www.tunisair.com/en/customer-care"
+        },
+        {
+            "id": "tunisair_useful_information",
+            "title": "Useful passenger information",
+            "publisher": "Tunisair",
+            "scope": "airline:TU",
+            "url": "https://www.tunisair.com/en/useful-information"
+        },
+        {
+            "id": "iata_baggage",
+            "title": "Passenger baggage rules",
+            "publisher": "IATA",
+            "scope": "general",
+            "url": "https://www.iata.org/en/programs/ops-infra/baggage/passenger-baggage-rules/"
+        },
+        {
+            "id": "iata_dangerous_goods",
+            "title": "Dangerous goods guidance",
+            "publisher": "IATA",
+            "scope": "general",
+            "url": "https://www.iata.org/en/programs/cargo/dangerous-goods/dgr-guidance-passengers/"
+        },
+        {
+            "id": "iata_passenger_rights",
+            "title": "Passenger rights",
+            "publisher": "IATA",
+            "scope": "general",
+            "url": "https://www.iata.org/en/youandiata/travelers/passenger-rights/"
+        }
+    ]
+}

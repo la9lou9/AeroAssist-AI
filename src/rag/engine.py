@@ -1,298 +1,260 @@
 
-"""Lightweight semantic retrieval engine."""
+"""RAG orchestration engine."""
 
-import os
-from pathlib import Path
-from dataclasses import dataclass
+import json
+import hashlib
 
-os.environ["USE_TF"] = "0"
-os.environ["USE_TORCH"] = "1"
-os.environ["TOKENIZERS_PARALLELISM"] = "false"
+from datetime import datetime, timezone
 
-import numpy as np
-import torch
-import torch.nn.functional as F
+from src.rag.settings import (
+    APPROVED_DIR,
+    INDEX_DIR,
+    load_config,
+    ensure_directories
+)
 
-from transformers import AutoTokenizer, AutoModel
+from src.rag.schemas import Document
 
+from src.rag.chunker import DocumentChunker
 
-ROOT = Path(__file__).resolve().parents[2]
+from src.rag.embeddings import EmbeddingModel
 
-KNOWLEDGE_DIR = ROOT / "data" / "knowledge"
-
-CACHE_DIR = ROOT / "models" / "hf-cache" / "hub"
-
-MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
-
-
-@dataclass
-class Chunk:
-
-    id: str
-    text: str
-    source: str
-
-
-@dataclass
-class RetrievalResult:
-
-    chunk_id: str
-    text: str
-    source: str
-    score: float
-
-
-class EmbeddingModel:
-
-    def __init__(self, model_id=MODEL_ID):
-
-        self.model_id = model_id
-
-        # Limit CPU parallelism.
-        torch.set_num_threads(2)
-
-        print(f"Loading embedding model: {model_id}")
-
-        self.tokenizer = AutoTokenizer.from_pretrained(
-            model_id,
-            cache_dir=str(CACHE_DIR),
-            use_fast=True
-        )
-
-        self.model = AutoModel.from_pretrained(
-            model_id,
-            cache_dir=str(CACHE_DIR)
-        )
-
-        self.model.eval()
-
-    def encode(self, texts):
-
-        if not texts:
-            raise ValueError("No texts to encode.")
-
-        vectors = []
-
-        # Small batches to limit memory usage.
-        batch_size = 4
-
-        with torch.inference_mode():
-
-            for start in range(0, len(texts), batch_size):
-
-                batch = texts[start:start + batch_size]
-
-                inputs = self.tokenizer(
-                    batch,
-                    padding=True,
-                    truncation=True,
-                    max_length=256,
-                    return_tensors="pt"
-                )
-
-                outputs = self.model(**inputs)
-
-                token_embeddings = outputs.last_hidden_state
-
-                mask = inputs["attention_mask"]
-
-                mask = mask.unsqueeze(-1).expand(
-                    token_embeddings.size()
-                )
-
-                mask = mask.to(token_embeddings.dtype)
-
-                # Mean pooling.
-                summed = (
-                    token_embeddings * mask
-                ).sum(dim=1)
-
-                counts = mask.sum(dim=1).clamp(min=1e-9)
-
-                embeddings = summed / counts
-
-                # L2 normalization.
-                embeddings = F.normalize(
-                    embeddings,
-                    p=2,
-                    dim=1
-                )
-
-                vectors.append(
-                    embeddings.cpu().numpy()
-                )
-
-        return np.concatenate(vectors, axis=0)
+from src.rag.vector_store import VectorStore
 
 
 class RAGEngine:
 
-    def __init__(self):
+    def __init__(self, embedder=None):
 
-        self.embedder = EmbeddingModel()
+        self.config = load_config()
 
-        self.chunks = []
+        self.embedder = (
+            embedder
+            if embedder is not None
+            else EmbeddingModel(
+                self.config["embedding"]
+            )
+        )
 
-        self.vectors = None
+        self.store = VectorStore()
 
-    def load_documents(self, directory=KNOWLEDGE_DIR):
+        self.index_path = (
+            INDEX_DIR / "airport_index.npz"
+        )
+
+    def load_documents(self):
 
         documents = []
 
-        for path in sorted(directory.glob("*.txt")):
+        for path in sorted(
+            APPROVED_DIR.glob("*.json")
+        ):
 
-            text = path.read_text(
-                encoding="utf-8-sig"
-            ).strip()
+            data = json.loads(
+                path.read_text(
+                    encoding="utf-8-sig"
+                )
+            )
 
-            if text:
+            document = Document(**data)
 
-                documents.append({
-                    "source": path.name,
-                    "text": text
-                })
+            if document.text.strip():
+
+                documents.append(document)
 
         if not documents:
 
             raise ValueError(
-                "No knowledge documents found."
+                "No approved documents found. "
+                "Complete ingestion and approval first."
             )
 
         return documents
 
-    def split_documents(
-        self,
-        documents,
-        chunk_size=180,
-        overlap=30
-    ):
+    def corpus_fingerprint(self):
 
-        if not 0 <= overlap < chunk_size <= 254:
+        digest = hashlib.sha256()
 
-            raise ValueError("Invalid chunk configuration.")
+        for path in sorted(
+            APPROVED_DIR.glob("*.json")
+        ):
 
-        chunks = []
+            digest.update(
+                path.name.encode("utf-8")
+            )
 
-        tokenizer = self.embedder.tokenizer
+            digest.update(
+                hashlib.sha256(
+                    path.read_bytes()
+                ).digest()
+            )
 
-        for document in documents:
+        return digest.hexdigest()
 
-            paragraphs = document["text"].split("\n\n")
+    def index_signature(self):
 
-            for paragraph in paragraphs:
-
-                paragraph = paragraph.strip()
-
-                if not paragraph:
-                    continue
-
-                tokens = tokenizer(
-                    paragraph,
-                    add_special_tokens=False,
-                    return_offsets_mapping=True,
-                    truncation=False
-                )
-
-                offsets = tokens["offset_mapping"]
-
-                for start in range(
-                    0,
-                    len(offsets),
-                    chunk_size - overlap
-                ):
-
-                    end = min(
-                        start + chunk_size,
-                        len(offsets)
-                    )
-
-                    char_start = offsets[start][0]
-
-                    char_end = offsets[end - 1][1]
-
-                    chunk_text = paragraph[
-                        char_start:char_end
-                    ]
-
-                    chunks.append(
-                        Chunk(
-                            id=f"chunk-{len(chunks) + 1:04d}",
-                            text=chunk_text,
-                            source=document["source"]
-                        )
-                    )
-
-                    if end == len(offsets):
-                        break
-
-        return chunks
+        return {
+            "corpus_sha256": self.corpus_fingerprint(),
+            "model_id": self.config["embedding"]["model_id"],
+            "dimension": self.config["embedding"]["dimension"],
+            "max_length": self.config["embedding"]["max_length"],
+            "chunking": self.config["chunking"],
+            "embedding_strategy": "e5-mean-pooling-v1"
+        }
 
     def build_index(self):
 
+        ensure_directories()
+
+        # Load approved documents first.
+        # Do not load ML models if documents are missing.
+
         documents = self.load_documents()
 
-        self.chunks = self.split_documents(
+        signature = self.index_signature()
+
+        print(f"Approved documents: {len(documents)}")
+
+        self.embedder.load()
+
+        chunk_config = self.config["chunking"]
+
+        if (
+            chunk_config["chunk_size"] + 16
+            > self.config["embedding"]["max_length"]
+        ):
+
+            raise ValueError(
+                "Chunk size exceeds embedding token budget."
+            )
+
+        chunker = DocumentChunker(
+            tokenizer=self.embedder.tokenizer,
+            chunk_size=chunk_config["chunk_size"],
+            overlap=chunk_config["overlap"]
+        )
+
+        chunks = chunker.split_documents(
             documents
         )
 
-        if not self.chunks:
+        if not chunks:
 
             raise ValueError("No chunks generated.")
 
-        self.vectors = self.embedder.encode([
-            chunk.text
-            for chunk in self.chunks
-        ])
+        print(f"Chunks generated: {len(chunks)}")
 
-        print(f"Documents: {len(documents)}")
+        print("Generating document embeddings...")
 
-        print(f"Chunks: {len(self.chunks)}")
-
-        print(
-            f"Vector index shape: {self.vectors.shape}"
+        vectors = self.embedder.encode_documents(
+            [
+                chunk.text
+                for chunk in chunks
+            ]
         )
 
-    def retrieve(self, query, top_k=3):
-
-        if self.vectors is None:
+        if signature != self.index_signature():
 
             raise RuntimeError(
-                "Build the index before retrieval."
+                "Documents changed during indexing."
+            )
+
+        metadata = {
+            **signature,
+            "documents": len(documents),
+            "chunks": len(chunks),
+            "created_at": datetime.now(
+                timezone.utc
+            ).isoformat()
+        }
+
+        self.store.build(
+            chunks,
+            vectors,
+            metadata
+        )
+
+        self.store.save(
+            self.index_path
+        )
+
+        print(f"Index shape: {vectors.shape}")
+
+        print("Indexing completed.")
+
+    def load_index(self):
+
+        self.store.load(
+            self.index_path
+        )
+
+        signature = self.index_signature()
+
+        for key, expected in signature.items():
+
+            if self.store.metadata.get(key) != expected:
+
+                raise RuntimeError(
+                    "Vector index is outdated. "
+                    "Rebuild the index."
+                )
+
+        if (
+            self.store.vectors.shape[1]
+            != self.config["embedding"]["dimension"]
+        ):
+
+            raise RuntimeError(
+                "Stored embedding dimension mismatch."
+            )
+
+        print(
+            f"Loaded {len(self.store.chunks)} chunks."
+        )
+
+    def retrieve(
+        self,
+        query,
+        top_k=None,
+        scopes=None
+    ):
+
+        if not isinstance(query, str):
+
+            raise TypeError(
+                "Query must be a string."
             )
 
         if not query.strip():
 
-            raise ValueError("Query cannot be empty.")
+            raise ValueError(
+                "Query cannot be empty."
+            )
+
+        if top_k is None:
+
+            top_k = self.config[
+                "retrieval"
+            ]["top_k"]
 
         if top_k < 1:
 
-            raise ValueError("top_k must be positive.")
-
-        query_vector = self.embedder.encode(
-            [query]
-        )[0]
-
-        # Normalized vectors:
-        # dot product = cosine similarity.
-        scores = self.vectors @ query_vector
-
-        ranked_indices = np.argsort(
-            -scores
-        )[:top_k]
-
-        results = []
-
-        for index in ranked_indices:
-
-            chunk = self.chunks[int(index)]
-
-            results.append(
-                RetrievalResult(
-                    chunk_id=chunk.id,
-                    text=chunk.text,
-                    source=chunk.source,
-                    score=float(scores[index])
-                )
+            raise ValueError(
+                "top_k must be positive."
             )
+
+        if self.store.vectors is None:
+
+            self.load_index()
+
+        query_vector = self.embedder.encode_query(
+            query
+        )
+
+        results = self.store.search(
+            query_vector,
+            top_k=top_k,
+            scopes=scopes
+        )
 
         return results
