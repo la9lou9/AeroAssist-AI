@@ -15,11 +15,32 @@ class ClassificationPrediction:
     def from_scores(
         cls,
         scores: dict[str, float],
-        threshold: float | None = None
+        threshold: float | None = None,
+        thresholds: dict[str, float] | None = None
     ):
 
         if not scores:
             raise ValueError("Prediction scores are empty.")
+
+        thresholds = thresholds or {}
+
+        if threshold is not None:
+            if not 0 <= threshold <= 1:
+                raise ValueError(
+                    "Global threshold must be between 0 and 1."
+                )
+
+        for name, value in thresholds.items():
+
+            if not 0 <= value <= 1:
+                raise ValueError(
+                    f"Invalid threshold for {name}: {value}"
+                )
+
+            if name not in scores:
+                raise ValueError(
+                    f"Unknown threshold label: {name}"
+                )
 
         ranked_scores = dict(
             sorted(
@@ -29,16 +50,27 @@ class ClassificationPrediction:
             )
         )
 
+        # Single-label classification
         if threshold is None:
+
+            if thresholds:
+                raise ValueError(
+                    "Per-class thresholds require "
+                    "multi-label classification."
+                )
 
             labels = [next(iter(ranked_scores))]
 
+        # Multi-label classification
         else:
 
             labels = [
                 label
                 for label, score in ranked_scores.items()
-                if score >= threshold
+                if score >= thresholds.get(
+                    label,
+                    threshold
+                )
             ]
 
         return cls(

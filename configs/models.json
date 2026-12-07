@@ -17,7 +17,9 @@
         "provider": "huggingface",
         "model_id": "SamLowe/roberta-base-go_emotions",
         "task": "text-classification",
-        "multi_label": true
+        "multi_label": true,
+        "threshold": 0.25,
+        "thresholds": {}
     },
 
     "intent": {

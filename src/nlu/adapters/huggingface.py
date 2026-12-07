@@ -16,7 +16,8 @@ class HuggingFaceAdapter(BaseModel):
         labels: list[str] | None = None,
         multi_label: bool = False,
         threshold: float = 0.5,
-        hypothesis_template: str = "This text is about {}."
+        hypothesis_template: str = "This text is about {}.",
+        thresholds: dict[str, float] | None = None
     ):
 
         super().__init__(model_id)
@@ -24,7 +25,10 @@ class HuggingFaceAdapter(BaseModel):
         self.task = task
         self.labels = labels or []
         self.multi_label = multi_label
+
         self.threshold = threshold
+        self.thresholds = dict(thresholds or {})
+
         self.hypothesis_template = hypothesis_template
 
         self._pipeline = None
@@ -71,6 +75,24 @@ class HuggingFaceAdapter(BaseModel):
 
             return self._predict_classification(text)
 
+    def _build_prediction(self, scores):
+
+        return ClassificationPrediction.from_scores(
+            scores=scores,
+
+            threshold=(
+                self.threshold
+                if self.multi_label
+                else None
+            ),
+
+            thresholds=(
+                self.thresholds
+                if self.multi_label
+                else None
+            )
+        )
+
     def _predict_classification(self, text):
 
         activation = (
@@ -83,7 +105,8 @@ class HuggingFaceAdapter(BaseModel):
             text,
             top_k=None,
             function_to_apply=activation,
-            truncation=True
+            truncation=True,
+            max_length=512
         )
 
         scores = {
@@ -94,23 +117,18 @@ class HuggingFaceAdapter(BaseModel):
         if self.labels:
 
             if set(scores) != set(self.labels):
+
                 raise ValueError(
                     f"Unexpected labels from {self.model_id}: "
                     f"{list(scores)}"
                 )
 
-        return ClassificationPrediction.from_scores(
-            scores=scores,
-            threshold=(
-                self.threshold
-                if self.multi_label
-                else None
-            )
-        )
+        return self._build_prediction(scores)
 
     def _predict_zero_shot(self, text):
 
         if not self.labels:
+
             raise ValueError(
                 "Candidate labels are required."
             )
@@ -130,11 +148,4 @@ class HuggingFaceAdapter(BaseModel):
             )
         }
 
-        return ClassificationPrediction.from_scores(
-            scores=scores,
-            threshold=(
-                self.threshold
-                if self.multi_label
-                else None
-            )
-        )
+        return self._build_prediction(scores)

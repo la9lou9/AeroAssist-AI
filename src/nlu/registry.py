@@ -34,6 +34,7 @@ class ModelRegistry:
     def register(self, task: str, model: BaseModel):
 
         if task not in TASKS:
+
             raise ValueError(f"Unknown task: {task}")
 
         self._models[task] = model
@@ -64,6 +65,8 @@ def configure_runtime():
 
     os.environ["USE_TF"] = "0"
     os.environ["USE_TORCH"] = "1"
+
+    os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
     import torch
 
@@ -100,23 +103,35 @@ def build_registry(
                 "intent": (
                     "The passenger's intention is: {}."
                 ),
+
                 "topic": (
                     "This passenger is talking about {}."
                 )
             }
 
             model = HuggingFaceAdapter(
+
                 model_id=settings["model_id"],
+
                 task=settings["task"],
+
                 labels=settings.get("labels"),
+
                 multi_label=settings.get(
                     "multi_label", False
                 ),
+
                 threshold=settings.get(
                     "threshold", 0.5
                 ),
+
+                thresholds=settings.get(
+                    "thresholds", {}
+                ),
+
                 hypothesis_template=settings.get(
                     "hypothesis_template",
+
                     templates.get(
                         task,
                         "This text is about {}."
@@ -127,8 +142,11 @@ def build_registry(
         elif provider == "gliner":
 
             model = GLiNERAdapter(
+
                 model_id=settings["model_id"],
+
                 labels=settings["labels"],
+
                 threshold=settings.get(
                     "threshold", 0.4
                 )
