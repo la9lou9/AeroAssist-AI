@@ -105,13 +105,30 @@ class PointerTransformer(AeroTransformer):
             -1
         )
 
-        p_copy = torch.zeros_like(
-            p_vocab
-        ).scatter_add(
-            -1,
-            source_ids,
-            attention
-        )
+        if attention.device.type == "privateuseone":
+
+            source_one_hot = torch.nn.functional.one_hot(
+                src.cpu().long(),
+                num_classes=p_vocab.size(-1)
+            ).to(
+                device=attention.device,
+                dtype=attention.dtype
+            )
+
+            p_copy = torch.bmm(
+                attention,
+                source_one_hot
+            )
+
+        else:
+
+            p_copy = torch.zeros_like(
+                p_vocab
+            ).scatter_add(
+                -1,
+                source_ids,
+                attention
+            )
 
         # 4. Compute generation gate.
 

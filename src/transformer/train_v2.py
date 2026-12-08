@@ -104,7 +104,7 @@ def train_tokenizer(records):
     return tokenizer
 
 
-@torch.inference_mode()
+@torch.no_grad()
 def generate(
     model,
     tokenizer,
@@ -257,7 +257,7 @@ def main():
 
     parser.add_argument(
         "--device",
-        choices=["auto", "cpu", "cuda"],
+        choices=["auto", "cpu", "cuda", "directml"],
         default="auto"
     )
 
@@ -285,14 +285,16 @@ def main():
 
         parser.error("CUDA unavailable.")
 
-    device = torch.device(
-        "cuda"
-        if (
-            args.device != "cpu"
-            and torch.cuda.is_available()
+    if args.device == "directml":
+        import torch_directml
+        device = torch_directml.device()
+        print("GPU:", torch_directml.device_name(0))
+    else:
+        device = torch.device(
+            "cuda"
+            if args.device != "cpu" and torch.cuda.is_available()
+            else "cpu"
         )
-        else "cpu"
-    )
 
     torch.manual_seed(42)
     random.seed(42)
@@ -395,7 +397,8 @@ def main():
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=3e-4,
-        weight_decay=0.01
+        weight_decay=0.01,
+        foreach=False
     )
 
     print("\n===== POINTER TRANSFORMER V2 =====")
@@ -460,7 +463,7 @@ def main():
 
             torch.save({
                 "config": config,
-                "model_state": model.state_dict()
+                "model_state": {k: v.cpu() for k, v in model.state_dict().items()}
             }, output / "model.pt")
 
             print("Best V2 model saved.")
@@ -490,7 +493,7 @@ def main():
 
     checkpoint = torch.load(
         output / "model.pt",
-        map_location=device,
+        map_location="cpu",
         weights_only=True
     )
 
