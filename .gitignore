@@ -82,3 +82,34 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+# Training datasets
+/data/training/
+
+# Model weights and checkpoints
+/models/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Training outputs
+checkpoints/
+runs/
+wandb/
+*.log
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Temporary files
+*.tmp
+*.zip
