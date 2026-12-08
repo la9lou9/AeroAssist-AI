@@ -1,0 +1,28 @@
+{
+  "total": 184,
+  "splits": {
+    "train": 149,
+    "validation": 16,
+    "test": 19
+  },
+  "scenario_groups": 68,
+  "human_reviewed": 0,
+  "real_human_conversations": 0,
+  "exact_duplicate_messages": 0,
+  "cross_split_scenario_groups": 0,
+  "categories": {
+    "api": 24,
+    "clarification": 105,
+    "smalltalk": 15,
+    "multi": 10,
+    "abstention": 15,
+    "out_of_scope": 9,
+    "rag": 6
+  },
+  "limitations": [
+    "All examples authored by AI; no native-speaker review.",
+    "Simulated flight contexts are fictional.",
+    "No semantic near-duplicate audit or tokenizer/quality benchmark.",
+    "Shared response styles and paraphrases within scenario groups; not a scientific test set."
+  ]
+}

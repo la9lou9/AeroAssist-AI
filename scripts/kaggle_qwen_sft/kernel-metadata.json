@@ -1,0 +1,17 @@
+{
+  "id": "oussema55/aeroassist-qwen3-5-0-8b-darija-sft",
+  "title": "AeroAssist Qwen3.5 0.8B Darija SFT",
+  "code_file": "train_qwen_kaggle.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "oussema55/aeroassist-sft-6000"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

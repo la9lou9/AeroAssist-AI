@@ -1,0 +1,38 @@
+{
+  "counts": {
+    "test": 500,
+    "validation": 500,
+    "train": 6000
+  },
+  "train_by_origin": {
+    "synthetic_upstream_review_reported": 2000,
+    "published_human_transcript": 347,
+    "synthetic_project": 3504,
+    "synthetic_ai_authored": 149
+  },
+  "train_selection": {
+    "v2": 3504,
+    "qa": 2000,
+    "rail": 347,
+    "starter": 149
+  },
+  "v2_file_sha256": {
+    "train": "fdcae5b7d02fcb1d5d5163c1fcefd0f38b57a1016ece93ceccefc4d44ea1409c",
+    "validation": "9d5f1091a18f7c7f6340d0d0c9810199577bb6e518384342b882451495a100d1",
+    "test": "ab6745246f3bf163c65311d3c7bece82216ff2bd28b03e4377d28b0826b745cd"
+  },
+  "upstream_sources": [
+    "Syrinesmati/tunisian-question-response-dataset",
+    "samfatnassi/Tunisian-Railway-Dialogues"
+  ],
+  "manual_review_performed_here": false,
+  "seed": 42,
+  "limitations": [
+    "V2 and starter synthetic; upstream QA synthetic with reported human review.",
+    "Railway historical; not airport ground truth.",
+    "Exact normalized user overlap and exact held-out response overlap filtered; semantic/template paraphrase leakage not ruled out.",
+    "No guarantee of dialect, factual accuracy, token length or model performance; native review necessary.",
+    "Validation/test are development splits, not independent human benchmark.",
+    "Upstream source revisions are not pinned; archive versions for reproducibility."
+  ]
+}

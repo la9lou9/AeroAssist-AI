@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f8fafc" />
+  <title>AeroAssist-TN — مساعد المطار</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --line: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0284c7;
+      --primary-soft: #e0f2fe;
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --warn-line: #fde68a;
+      --danger: #e11d48;
+      --radius: 16px;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 100vh;
+    }
+
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .dot.ok {
+      background: var(--accent);
+    }
+
+    .dot.err {
+      background: var(--danger);
+    }
+
+    .pill.sim {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-line);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(270px, 0.85fr);
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    @media (max-width: 880px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* Chat */
+    .chat {
+      display: flex;
+      flex-direction: column;
+      min-height: 580px;
+      overflow: hidden;
+    }
+
+    .chat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .chat-head h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .chat-head small {
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .head-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--text);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      transition: .15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .icon-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--surface-soft);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      max-width: 100%;
+    }
+
+    .row.user {
+      flex-direction: row-reverse;
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .bubble {
+      max-width: min(82%, 600px);
+      padding: 10px 14px;
+      border-radius: 14px;
+      line-height: 1.65;
+      font-size: 14.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .row.bot .bubble {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-end-start-radius: 4px;
+    }
+
+    .row.user .bubble {
+      background: var(--primary);
+      color: #ffffff;
+      border-end-end-radius: 4px;
+    }
+
+    .row.system {
+      justify-content: center;
+    }
+
+    .row.system .bubble {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      padding: 4px 8px;
+    }
+
+    .tools {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .mini {
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mini:hover {
+      color: var(--text);
+      border-color: var(--primary);
+    }
+
+    .typing {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      padding: 4px 2px;
+    }
+
+    .typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+      animation: blink 1.2s infinite;
+    }
+
+    .typing span:nth-child(2) {
+      animation-delay: .18s;
+    }
+
+    .typing span:nth-child(3) {
+      animation-delay: .36s;
+    }
+
+    @keyframes blink {
+
+      0%,
+      80%,
+      100% {
+        opacity: .25;
+      }
+
+      40% {
+        opacity: 1;
+      }
+    }
+
+    .composer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: .15s;
+    }
+
+    .chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    form.sender {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    textarea#message {
+      flex: 1;
+      resize: none;
+      min-height: 44px;
+      max-height: 120px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14.5px;
+      line-height: 1.5;
+      outline: none;
+    }
+
+    textarea#message:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .send-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 0 18px;
+      height: 44px;
+      cursor: pointer;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      font-family: inherit;
+      transition: .15s;
+    }
+
+    .send-btn:hover {
+      background: #0369a1;
+    }
+
+    .send-btn:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    /* Flights sidebar */
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .flights-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      max-height: 580px;
+    }
+
+    .flights-card h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    #flights {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .flight {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 8px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: .15s;
+    }
+
+    .flight:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .flight .num {
+      font-weight: 700;
+      font-size: 13.5px;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .flight .dest {
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .flight .times {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      direction: ltr;
+      justify-content: flex-end;
+    }
+
+    .badge-status {
+      align-self: start;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .st-scheduled {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .st-delayed {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .st-cancelled {
+      background: #ffe4e6;
+      color: #be123c;
+    }
+
+    .st-boarding {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .st-departed,
+    .st-landed {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .footnote {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      margin: 6px 0 0;
+    }
+
+    .recording {
+      animation: pulse 1.1s infinite;
+      border-color: var(--danger);
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(225, 29, 72, .35);
+      }
+
+      50% {
+        box-shadow: 0 0 0 7px rgba(225, 29, 72, 0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">✈</div>
+        <div>
+          <h1>AeroAssist-TN</h1>
+          <p>مساعد المطار بالدارجة التونسية · نص وصوت</p>
+        </div>
+      </div>
+      <div class="status">
+        <span class="pill"><span class="dot" id="health-dot"></span><span id="health-text">جارٍ الاتصال…</span></span>
+        <span class="pill sim">بيانات محاكاة</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card chat">
+        <div class="chat-head">
+          <div>
+            <h2>مساعد المطار</h2>
+            <small id="session-label">جلسة جديدة</small>
+          </div>
+          <div class="head-actions">
+            <button class="icon-btn" id="speak-btn" title="قراءة الردود صوتياً" aria-label="قراءة الردود">🔊</button>
+            <button class="icon-btn" id="clear-btn" title="محادثة جديدة" aria-label="محادثة جديدة">✚</button>
+          </div>
+        </div>
+
+        <div class="messages" id="messages" aria-live="polite"></div>
+
+        <div class="composer">
+          <div class="chips" id="chips">
+            <button class="chip" data-text="باب الرحلة TU720 وين؟">باب TU720</button>
+            <button class="chip" data-text="وقتاش تقلع الرحلة AF1185؟">وقت AF1185</button>
+            <button class="chip" data-text="قداش الوزن المسموح بيه في الكابينة؟">وزن الكابينة</button>
+            <button class="chip" data-text="ويفي موجود في الترمينال؟">ويفي</button>
+            <button class="chip" data-text="نجم ناخذ سائل معايا في الكابينة؟">سوائل</button>
+          </div>
+          <form class="sender" id="chat-form">
+            <textarea id="message" rows="1" placeholder="اكتب سؤالك بالدارجة أو اضغط 🎙️…"
+              aria-label="رسالتك"></textarea>
+            <button type="button" class="icon-btn" id="mic" title="تسجيل صوتي" aria-label="تسجيل صوتي">🎙️</button>
+            <button type="submit" class="send-btn" id="send">إرسال</button>
+          </form>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="card flights-card">
+          <h3>رحلات اليوم (محاكاة)</h3>
+          <div id="flights"></div>
+          <p class="footnote">اضغط على أي رحلة للسؤال عنها</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const messages = $("messages");
+    const form = $("chat-form");
+    const input = $("message");
+    const sendBtn = $("send");
+    const healthDot = $("health-dot");
+    const healthText = $("health-text");
+
+    let sessionId = "web-" + Math.random().toString(36).slice(2, 10);
+    let speaking = false;
+    let busy = false;
+
+    $("session-label").textContent = "جلسة " + sessionId.slice(-4);
+
+    function el(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function addMessage(role, text) {
+      const row = el("div", "row " + role);
+      if (role !== "system") {
+        row.appendChild(el("div", "avatar", role === "bot" ? "🤖" : "🧑"));
+      }
+      const bubble = el("div", "bubble", text);
+      row.appendChild(bubble);
+      messages.appendChild(row);
+      messages.scrollTop = messages.scrollHeight;
+      return bubble;
+    }
+
+    function typingBubble() {
+      const row = el("div", "row bot");
+      row.appendChild(el("div", "avatar", "🤖"));
+      const bubble = el("div", "bubble");
+      const dots = el("div", "typing");
+      dots.innerHTML = "<span></span><span></span><span></span>";
+      bubble.appendChild(dots);
+      row.appendChild(bubble);
+      messages.appendChild(row);
+      messages.scrollTop = messages.scrollHeight;
+      return row;
+    }
+
+    async function send(text) {
+      text = (text || "").trim();
+      if (!text || busy) return;
+      busy = true;
+      sendBtn.disabled = true;
+      addMessage("user", text);
+      input.value = "";
+      autosize();
+      const pending = typingBubble();
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, session_id: sessionId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "خطأ في الخادم");
+        pending.remove();
+        const bubble = addMessage("bot", data.response);
+        const tools = el("div", "tools");
+        const copy = el("button", "mini", "نسخ");
+        copy.onclick = () => navigator.clipboard.writeText(data.response).then(() => copy.textContent = "تم النسخ ✓");
+        const replay = el("button", "mini", "🔊 سماع");
+        replay.onclick = () => speak(data.response);
+        tools.appendChild(copy);
+        tools.appendChild(replay);
+        bubble.appendChild(tools);
+        if (speaking) speak(data.response);
+      } catch (err) {
+        pending.remove();
+        addMessage("system", "تعذّر الاتصال: " + err.message);
+        setHealth(false);
+      } finally {
+        busy = false;
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    function autosize() {
+      input.style.height = "auto";
+      input.style.height = Math.min(120, input.scrollHeight) + "px";
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      send(input.value);
+    });
+    input.addEventListener("input", autosize);
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        send(input.value);
+      }
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => send(chip.dataset.text));
+    });
+
+    function setHealth(ok) {
+      healthDot.className = "dot " + (ok ? "ok" : "err");
+      healthText.textContent = ok ? "متصل" : "غير متاح";
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        setHealth(true);
+        healthText.textContent = "متصل · " + (data.flights || 0) + " رحلة";
+      } catch {
+        setHealth(false);
+      }
+    }
+
+    const STATUS_LABEL = {
+      scheduled: "مقررة", delayed: "متأخرة", cancelled: "ملغاة",
+      boarding: "في طور الركوب", departed: "قلعت", landed: "وصلت"
+    };
+
+    async function loadFlights() {
+      const box = $("flights");
+      box.innerHTML = "<p class='footnote'>جارٍ التحميل…</p>";
+      try {
+        const res = await fetch("/flights?limit=12");
+        const data = await res.json();
+        box.innerHTML = "";
+        data.forEach((f) => {
+          const card = el("div", "flight");
+          card.innerHTML =
+            "<div><div class='num'>" + f.flight_number + "</div>" +
+            "<div class='dest'>" + (f.destination || "") + " · " + (f.terminal || "—") + "</div></div>" +
+            "<span class='badge-status st-" + f.status + "'>" + (STATUS_LABEL[f.status] || f.status) + "</span>" +
+            "<div class='times'><span>🛫 " + (f.estimated_departure || "—") + "</span>" +
+            "<span>🚪 " + (f.gate || "—") + "</span>" +
+            (f.delay_minutes ? "<span>⏱ +" + f.delay_minutes + " د</span>" : "") + "</div>";
+          card.onclick = () => send("باب الرحلة " + f.flight_number + " وين؟");
+          box.appendChild(card);
+        });
+      } catch {
+        box.innerHTML = "<p class='footnote'>تعذّر تحميل الرحلات.</p>";
+      }
+    }
+
+    async function speak(text) {
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          new Audio(URL.createObjectURL(blob)).play();
+          return;
+        }
+      } catch { /* fallback to browser speech */ }
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "ar-TN";
+      utterance.rate = .98;
+      speechSynthesis.speak(utterance);
+    }
+
+    $("speak-btn").addEventListener("click", () => {
+      speaking = !speaking;
+      $("speak-btn").classList.toggle("active", speaking);
+      $("speak-btn").textContent = speaking ? "🔈" : "🔊";
+      if (!speaking && "speechSynthesis" in window) speechSynthesis.cancel();
+    });
+
+    $("clear-btn").addEventListener("click", () => {
+      sessionId = "web-" + Math.random().toString(36).slice(2, 10);
+      $("session-label").textContent = "جلسة " + sessionId.slice(-4);
+      messages.innerHTML = "";
+      addMessage("system", "محادثة جديدة. جميع بيانات الرحلات محاكاة.");
+      input.focus();
+    });
+
+    let recorder = null;
+    const mic = $("mic");
+
+    async function startRecording() {
+      const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      let stream = null;
+      let lastError = null;
+      for (const constraints of [{ audio: audioConstraints }, { audio: true }]) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+          break;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      if (!stream) {
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const inputs = devices.filter((d) => d.kind === "audioinput" && d.deviceId);
+          inputs.sort((a, b) => (/cable|virtual/i.test(a.label) ? 1 : 0) - (/cable|virtual/i.test(b.label) ? 1 : 0));
+          for (const dev of inputs) {
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: dev.deviceId } } });
+              break;
+            } catch (err) {
+              lastError = err;
+            }
+          }
+        } catch { /* ignore enumerateDevices errors */ }
+      }
+      if (!stream) {
+        throw lastError || new Error("Could not start audio source");
+      }
+      let trackLabel = stream.getAudioTracks()[0]?.label || "";
+      if (/cable|virtual/i.test(trackLabel)) {
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const physical = devices.find(
+            (d) => d.kind === "audioinput" && d.deviceId && d.label && !/cable|virtual/i.test(d.label)
+          );
+          if (physical) {
+            stream.getTracks().forEach((t) => t.stop());
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: { deviceId: { exact: physical.deviceId } }
+            });
+            trackLabel = stream.getAudioTracks()[0]?.label || trackLabel;
+          }
+        } catch { /* keep initial stream */ }
+      }
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
+      const mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      const chunks = [];
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
+      mediaRecorder.start(250);
+      recorder = { stream, mediaRecorder, chunks, mimeType: mediaRecorder.mimeType || "audio/webm", trackLabel: trackLabel || "الميكروفون" };
+      return recorder.trackLabel;
+    }
+
+    async function stopRecording() {
+      const current = recorder;
+      recorder = null;
+      if (!current) return;
+      await new Promise((resolve) => {
+        current.mediaRecorder.onstop = resolve;
+        current.mediaRecorder.stop();
+      });
+      current.stream.getTracks().forEach((track) => track.stop());
+      const blob = new Blob(current.chunks, { type: current.mimeType });
+      if (blob.size < 500) {
+        addMessage("system", "التسجيل قصير جداً أو فارغ. حاول مجدداً.");
+        return;
+      }
+      const ext = current.mimeType.includes("ogg") ? "ogg" : "webm";
+      const file = new File([blob], "recording." + ext, { type: current.mimeType });
+      addMessage("system", "جارٍ تحويل الصوت إلى نص…");
+      try {
+        const body = new FormData();
+        body.append("file", file);
+        const res = await fetch("/api/transcribe", { method: "POST", body });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "خطأ");
+        if (!data.text?.trim()) throw new Error("لم يتم التعرف على كلام");
+        send(data.text);
+      } catch (err) {
+        addMessage("system", "تعذّر التحويل الصوتي: " + err.message);
+      }
+    }
+
+    mic.addEventListener("click", async () => {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        addMessage("system", "المتصفح ما يدعمش التسجيل الصوتي.");
+        return;
+      }
+      if (recorder) {
+        mic.classList.remove("recording");
+        mic.textContent = "🎙️";
+        await stopRecording();
+        return;
+      }
+      try {
+        const label = await startRecording();
+        mic.classList.add("recording");
+        mic.textContent = "⏹️";
+        addMessage("system", "بدأ التسجيل (" + label + ")… اضغط ⏹️ للتوقف.");
+      } catch (err) {
+        addMessage("system", "تعذّر الوصول إلى الميكروفون: " + err.message);
+      }
+    });
+
+    addMessage("system", "مرحبا! اكتب سؤالك أو استعمل الميكروفون. جميع الرحلات محاكاة.");
+    loadHealth();
+    loadFlights();
+    input.focus();
+  </script>
+</body>
+
+</html>

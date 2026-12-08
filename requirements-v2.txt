@@ -1,0 +1,28 @@
+# V2 pipeline dependencies (tested with Python 3.10, torch 2.1.2+cu118)
+# Install inside the existing environment; heavy optional extras are marked.
+
+torch==2.1.2
+transformers==4.44.2
+datasets
+accelerate
+scikit-learn
+pandas
+numpy<2
+scipy
+joblib
+seqeval
+python-crfsuite
+rank-bm25
+sacrebleu
+rouge-score
+jiwer
+soundfile
+fastapi
+uvicorn[standard]
+pydantic
+httpx
+gradio
+pytest
+
+# Optional
+# coqui-tts  # requires transformers>=4.57, install in a separate environment

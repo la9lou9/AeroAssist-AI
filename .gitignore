@@ -109,7 +109,11 @@ wandb/
 .env
 .env.*
 !.env.example
+kaggle.json
 
 # Temporary files
 *.tmp
 *.zip
+.history/
+*.pem
+secrets*.json
