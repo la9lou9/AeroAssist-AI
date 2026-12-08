@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1725"><meta name="color-scheme" content="dark light">
+<title>AeroAssist AI — Airport companion</title>
+<link rel="stylesheet" href="styles.css"><script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="shell">
+<header class="header">
+<a class="brand" href="/" aria-label="AeroAssist home"><span class="brand-mark" data-icon="plane"></span><span><strong>AeroAssist<span class="ai"> AI</span></strong><small>PASSENGER ASSISTANCE</small></span></a>
+<div class="header-actions"><span class="connection" id="connection"><i></i><span id="connection-text">Connecting</span></span><button id="theme" class="icon-button" aria-label="Toggle light or dark mode" title="Toggle theme" data-icon="sun"></button><button id="reset" class="icon-button" title="New conversation" aria-label="New conversation" data-icon="refresh"></button></div>
+</header>
+<main id="main">
+<section class="welcome" id="welcome" aria-labelledby="welcome-title">
+<div class="eyebrow"><span class="tiny-dot"></span> YOUR AIRPORT COMPANION</div>
+<div class="orb-area"><div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div><div class="orb" aria-hidden="true"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><span class="orb-dot"></span></div>
+<h1 id="welcome-title" lang="ar" dir="rtl">عسلامة، كيفاش نعاونك؟</h1>
+<p class="intro">Speak naturally in Tunisian Derja.<br class="mobile-break"> We’re here to help with your journey.</p>
+<div class="suggestion-heading"><span>HOW CAN WE HELP?</span><span lang="ar" dir="rtl">اختار موضوع</span></div>
+<div class="suggestions" id="suggestions">
+<button class="suggestion" data-question="نحب نعرف معلومات على الفول متاعي"><span class="topic-icon" data-icon="takeoff"></span><span class="topic-text"><strong>Flight information</strong><small lang="ar" dir="rtl">معلومات على الطيارة</small></span><span class="chevron" data-icon="chevron"></span></button>
+<button class="suggestion" data-question="قداش نجم نهز معايا من كيلو في الكابينة؟"><span class="topic-icon" data-icon="bag"></span><span class="topic-text"><strong>Baggage allowance</strong><small lang="ar" dir="rtl">وزن الباقاج</small></span><span class="chevron" data-icon="chevron"></span></button>
+<button class="suggestion" data-question="وين نلقى كونتوار المعلومات في المطار؟"><span class="topic-icon" data-icon="pin"></span><span class="topic-text"><strong>Airport directions</strong><small lang="ar" dir="rtl">وين نمشي؟</small></span><span class="chevron" data-icon="chevron"></span></button>
+<button class="suggestion" data-question="كيفاش نطلب معاونة في المطار؟"><span class="topic-icon" data-icon="help"></span><span class="topic-text"><strong>Special assistance</strong><small lang="ar" dir="rtl">نستحق معاونة</small></span><span class="chevron" data-icon="chevron"></span></button>
+</div>
+</section>
+<section id="conversation" class="conversation" hidden aria-label="Conversation"><div class="conversation-label"><span>YOUR CONVERSATION</span><span>DERJA · TEXT & VOICE</span></div><div id="messages" role="log" aria-live="polite" aria-relevant="additions text"></div></section>
+</main>
+<footer class="bottom">
+<div class="notice" id="notice"><span data-icon="info"></span><span>Experimental assistant · Verify travel details with airport staff.</span></div>
+<div id="record-status" class="record-status" role="status" hidden></div>
+<form id="composer" class="composer"><textarea id="question" maxlength="500" rows="1" dir="auto" aria-label="Your question" placeholder="Ask a question in Derja…"></textarea><div class="composer-actions"><button id="mic" type="button" class="mic" title="Record voice" aria-label="Record voice" data-icon="mic"></button><button id="send" type="submit" class="send" aria-label="Send question" title="Send question" data-icon="send"></button></div></form>
+<div class="footer-meta"><span><span data-icon="shield"></span> Local AI · No saved chat history</span><span>Made for Tunisian Derja <span class="flag">🇹🇳</span></span></div>
+</footer>
+</div>
+</body></html>
