@@ -14,6 +14,11 @@ from src.asr.airport import postprocess
     ("سبع مية و تسعة و تسعين", "799"),
     ("ألفين و خمسة و عشرين", "2025"),
     ("مية و عشرة", "110"),
+    ("أربعمية و عشرين", "420"),                               # hundreds as one word
+    ("سبعمية و خمسة و ستين", "765"),
+    # decoder stutter, from a real test run
+    ("نحب نسأل طيارة تي أربعمية و أربعمية و عشرين و عشرين وقتاش", "نحب نسأل طيارة T 420 وقتاش"),
+    ("نحب نسأل طيارة أربعمية و عشرين تي وقتاش", "نحب نسأل طيارة 420 تي وقتاش"),
     # gates, terminals, weights
     ("البوابة بي اثناش", "البوابة B 12"),
     ("البوابة بي", "البوابة B"),
@@ -32,6 +37,7 @@ def test_converts_numbers_and_codes(spoken, expected):
     "اش بيك",                    # اش = what
     "او واحد اخر",               # او = or
     "زوز ثلاثة",                 # two separate numbers, ambiguous
+    "خمسة و خمسة",               # small repeats may be meant
     "",
 ])
 def test_leaves_ordinary_words_alone(sentence):

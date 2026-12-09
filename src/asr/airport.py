@@ -47,6 +47,11 @@ UNITS = _table([
 ])
 HUNDRED = _table([("ميه مايه مائه مئه", 100)])
 HUNDREDS = _table([("ميتين", 200)])
+# hundreds written as one word: "أربعمية" = 400
+FUSED_HUNDREDS = _table([
+    ("ثلاثمية تلاثمية ثلثمية تلتمية", 300), ("اربعمية ربعمية", 400), ("خمسمية", 500),
+    ("ستمية", 600), ("سبعمية", 700), ("ثمنمية ثمانمية تمنمية", 800), ("تسعمية", 900),
+])
 THOUSAND = _table([("الف الاف", 1000)])
 THOUSANDS = _table([("الفين", 2000)])
 # short unit forms ("سبع", "ست") only count as numbers before مية/آلاف
@@ -54,14 +59,14 @@ _SHORT = {_norm(w) for w in "ثلاث تلاث اربع خمس ست سبع ثم�
 
 # words after which even a single number word is clearly a code/number
 NUMBER_CONTEXT = {_norm(w) for w in (
-    "فول الفول عالفول vol flight رقم نومرو numero numéro بوابه البوابه porte gate "
+    "فول الفول عالفول طياره الطياره vol flight رقم نومرو numero numéro بوابه البوابه porte gate "
     "terminal تيرمينال comptoir كونتوار quai siege siège كرسي"
 ).split()}
 
 
 def _number_value(word):
     w = _norm(word)
-    for table in (UNITS, HUNDRED, HUNDREDS, THOUSAND, THOUSANDS):
+    for table in (UNITS, HUNDRED, HUNDREDS, FUSED_HUNDREDS, THOUSAND, THOUSANDS):
         if w in table:
             return w, table
     return None, None
@@ -118,10 +123,10 @@ def _parse_number(tokens, i):
             if H or X or T:
                 break
             H, U = (U or 1) * 100, 0
-        elif table is HUNDREDS:
+        elif table is HUNDREDS or table is FUSED_HUNDREDS:
             if H or U or X or T:
                 break
-            H = 200
+            H = table[w]
         elif table is THOUSAND:
             if thousands:
                 break
@@ -174,11 +179,29 @@ _COMMON_WORDS = {_norm(w) for w in "اي في ال يا اش او ام ان كي
 _DIGITS = re.compile(r"^\d+$")
 
 
+def _drop_stutter(tokens):
+    """'أربعمية و أربعمية و عشرين و عشرين' -> 'أربعمية و عشرين'.
+
+    Nobody repeats the same number word joined by و, but the decoder
+    sometimes does.
+    """
+    out = []
+    for tok in tokens:
+        w, table = _number_value(_strip_wa(tok)[0])
+        big = w and (table is not UNITS or UNITS[w] >= 10)  # "خمسة و خمسة" may be meant
+        if (len(out) >= 2 and out[-1] == "و" and big
+                and _norm(_strip_wa(tok)[0]) == _norm(_strip_wa(out[-2])[0])):
+            out.pop()  # drop the و, skip the repeat
+            continue
+        out.append(tok)
+    return out
+
+
 def postprocess(text):
     """Number words -> digits and spelled letters before a number -> code."""
     if not text:
         return text
-    tokens = text.split()
+    tokens = _drop_stutter(text.split())
     out = []
     i = 0
     while i < len(tokens):
