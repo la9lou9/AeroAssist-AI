@@ -1,6 +1,12 @@
-# V2 pipeline dependencies (tested with Python 3.10, torch 2.1.2+cu118)
+# V2 pipeline dependencies (tested with Python 3.10, torch 2.1.2+cu118).
 # Install inside the existing environment; heavy optional extras are marked.
+#
+#   python -m pip install -r requirements-v2.txt
+#
+# The live demo only needs the FastAPI block plus rank-bm25; the training and
+# audio extras can be skipped on machines without a GPU.
 
+# --- Core numerics / model training ---------------------------------------
 torch==2.1.2
 transformers==4.44.2
 datasets
@@ -12,18 +18,33 @@ scipy
 joblib
 seqeval
 python-crfsuite
+
+# --- Retrieval / generation -----------------------------------------------
 rank-bm25
+chromadb                 # persistent E5 index used by HybridKnowledge
+langchain                # LangChain agent (run_darija_agent)
+langchain-core
+langchain-openai
 sacrebleu
 rouge-score
 jiwer
-faster-whisper==1.2.1   # Silero VAD v6 (ONNX) used by src/v2/asr.py
-soundfile
+
+# --- API / interface ------------------------------------------------------
 fastapi
 uvicorn[standard]
 pydantic
 httpx
 gradio
-pytest
+python-multipart         # required by POST /api/transcribe (UploadFile)
 
-# Optional
-# coqui-tts  # requires transformers>=4.57, install in a separate environment
+# --- Audio ----------------------------------------------------------------
+faster-whisper==1.2.1    # Silero VAD v6 (ONNX) used by src/v2/asr.py
+soundfile
+av                       # WebM/Opus/MP3 decoding in the API
+edge-tts                 # offline-ish TTS fallback
+huggingface_hub          # model downloads for the TTS adapters
+# vosk                   # optional ASR fallback (LinTO Tunisian model)
+
+# --- Optional, install in a separate environment --------------------------
+# coqui-tts              # requires transformers>=4.57
+# f5-tts                 # local Silma/F5 TTS adapter
