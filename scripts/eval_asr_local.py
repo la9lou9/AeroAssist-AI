@@ -70,7 +70,12 @@ def pick_device(requested, model_dir):
         return "cpu"
     preload_cuda_libs()
     try:
-        ctranslate2.models.Whisper(model_dir, device="cuda", compute_type="float16")
+        # loading alone succeeds without cuBLAS/cuDNN; encoding a silent clip
+        # is what actually touches them
+        import numpy as np
+        model = ctranslate2.models.Whisper(model_dir, device="cuda", compute_type="float16")
+        silence = ctranslate2.StorageView.from_array(np.zeros((1, 80, 3000), dtype=np.float32))
+        model.encode(silence)
         return "cuda"
     except Exception as exc:
         msg = (f"GPU found but CTranslate2 can't use it ({exc}).\n"
