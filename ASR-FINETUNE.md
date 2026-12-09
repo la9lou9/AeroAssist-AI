@@ -67,16 +67,16 @@ Without the variable the app keeps using the current checkpoint.
 
 ## Airport vocabulary in the web app
 
-`/api/transcribe` (in `src/passenger_web/api.py`) adds three things on top of the model, all in `src/asr/airport.py`:
+`/api/transcribe` (in `src/passenger_web/api.py`) can add these on top of the model (prompt and post-processing are in `src/asr/airport.py`):
 
-- **Airport prompt.** An example Derja airport sentence is passed to Whisper as `initial_prompt`. It steers it toward words like الفول, البوابة, الباقاج, تأخر, قداش and toward writing digits and codes (TU 720, B12) directly.
+- **Airport prompt (off by default).** An example Derja airport sentence is passed to Whisper as `initial_prompt`. It steers it toward words like الفول, البوابة, الباقاج, تأخر, قداش and toward writing digits and codes (TU 720, B12) directly. In a first test it made transcription worse, so only switch it on to measure it.
 - **Post-processing.** Number words become digits and spelled-out letters next to a number become a code: "تي يو سبعة مية و عشرين" → "TU 720", "البوابة بي اثناش" → "البوابة B 12". Known airline codes decide between look-alikes (بي = B or P). Everyday words that sound like letters (اي, في, اش, او) are left alone unless they're clearly part of a code.
-- **Decoding without timestamps,** with retries when the output loops, and more CPU threads.
+- **Decoding without timestamps,** with retries only when the output loops (not on low confidence, which is common for Derja and made retries produce random words), and more CPU threads.
 
 The response has `text` (processed) and `raw_text` (straight from Whisper). Each part can be switched off before launching, to compare:
 
 ```bash
-export AEROASSIST_ASR_PROMPT=0        # no airport prompt
+export AEROASSIST_ASR_PROMPT=1        # try the airport prompt
 export AEROASSIST_ASR_POSTPROCESS=0   # keep numbers as words
 export AEROASSIST_ASR_TIMESTAMPS=1    # old decoding
 export AEROASSIST_ASR_THREADS=8       # CPU threads (default: half the logical cores)

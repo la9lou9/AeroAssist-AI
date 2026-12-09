@@ -20,11 +20,12 @@ MAX_AUDIO = 12 * 1024 * 1024
 #   AEROASSIST_ASR_THREADS     CPU threads for Whisper (default: half the logical cores)
 #   AEROASSIST_ASR_TIMESTAMPS  1 = decode with timestamp tokens (old behaviour; makes the
 #                              fine-tuned model repeat itself)
-#   AEROASSIST_ASR_PROMPT      0 = no airport example sentence for Whisper
+#   AEROASSIST_ASR_PROMPT      1 = give Whisper an airport example sentence (off by
+#                              default: it can confuse some models, test before using)
 #   AEROASSIST_ASR_POSTPROCESS 0 = keep numbers/letters as words ("سبعة مية" not "700")
 ASR_THREADS = int(os.environ.get('AEROASSIST_ASR_THREADS', max(2, (os.cpu_count() or 4) // 2)))
 ASR_TIMESTAMPS = os.environ.get('AEROASSIST_ASR_TIMESTAMPS', '0') == '1'
-ASR_PROMPT = os.environ.get('AEROASSIST_ASR_PROMPT', '1') != '0'
+ASR_PROMPT = os.environ.get('AEROASSIST_ASR_PROMPT', '0') == '1'
 ASR_POSTPROCESS = os.environ.get('AEROASSIST_ASR_POSTPROCESS', '1') != '0'
 app = FastAPI(title='AeroAssist Passenger API')
 log = logging.getLogger(__name__)
@@ -100,6 +101,9 @@ def transcribe(audio: UploadFile = File(...)):
                 segments, _ = get_whisper().transcribe(str(path), language='ar', task='transcribe',
                     beam_size=3, temperature=[0.0, 0.2, 0.4, 0.6], vad_filter=True,
                     condition_on_previous_text=False, without_timestamps=not ASR_TIMESTAMPS,
+                    # retry only when the output loops; Derja often scores low confidence,
+                    # and retrying on that turns good sentences into random words
+                    log_prob_threshold=None,
                     initial_prompt=airport.PROMPT if ASR_PROMPT else None)
                 raw = ' '.join(s.text.strip() for s in segments).strip()
         text = airport.postprocess(raw) if ASR_POSTPROCESS else raw
