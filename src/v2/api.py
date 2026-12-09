@@ -41,7 +41,8 @@ from src.v2.data import (
     load_knowledge,
     load_split,
 )
-from src.v2.nlg import run_darija_agent
+from src.v2.dialogue import RuleDialogueManager
+from src.v2.nlg import run_darija_agent, template_response
 from src.v2.preprocess import Preprocessor
 from src.v2.text import normalize_for_model, tokenize_with_offsets
 
@@ -393,9 +394,13 @@ class ChatResponse(BaseModel):
 class SessionStore:
     def __init__(self) -> None:
         self.histories: dict[str, list[dict[str, str]]] = {}
+        self.managers: dict[str, RuleDialogueManager] = {}
 
     def get_history(self, session_id: str) -> list[dict[str, str]]:
         return self.histories.setdefault(session_id, [])
+
+    def get_manager(self, session_id: str) -> RuleDialogueManager:
+        return self.managers.setdefault(session_id, RuleDialogueManager())
 
 
 SESSIONS = SessionStore()
@@ -780,6 +785,54 @@ def query_airport_db(
         connection.close()
 
 
+def _fallback_agent(
+    message: str,
+    nlu: dict,
+    entities: list[dict],
+    manager: RuleDialogueManager,
+) -> dict:
+    """Deterministic agent used when the LLM/LangChain stack is unavailable.
+
+    It runs the same rule dialogue manager that the offline evaluation uses,
+    resolves a flight number from slot memory, retrieves passages for RAG
+    intents and renders a grounded template answer.
+    """
+
+    plan = manager.handle(message, nlu["intent"]["label"], entities)
+    tools_used: list[str] = []
+    flights: list[dict] = []
+    documents: list[dict] = []
+
+    if plan.source in {"api", "hybrid"}:
+        flight_number = manager.state.first("flight_number")
+        if flight_number:
+            result = get_flight(flight_number.replace(" ", ""))
+            if result:
+                flights = [result]
+                tools_used.append("query_flights")
+    if plan.source in {"rag", "hybrid"}:
+        documents = BM25.search(message, top_k=2)
+        if documents:
+            tools_used.append("search_rag")
+
+    response = template_response(
+        action=plan.action,
+        intent=plan.intent,
+        api_result=flights[0] if flights else None,
+        documents=documents,
+        missing_slots=plan.missing_slots,
+        include_simulation_notice=True,
+    )
+    return {
+        "response": response,
+        "tools_used": tools_used,
+        "documents": documents,
+        "flights": flights,
+        "missing_slots": plan.missing_slots,
+        "slots": plan.slots,
+    }
+
+
 def chat(request: ChatRequest) -> ChatResponse:
     started = time.perf_counter()
     history = SESSIONS.get_history(request.session_id)
@@ -788,15 +841,24 @@ def chat(request: ChatRequest) -> ChatResponse:
     api_result: dict | None = None
     documents: list[dict] = []
 
-    agent_out = run_darija_agent(
-        user_message=request.message,
-        history=history,
-        nlu=nlu,
-        entities=entities,
-        rag_tool=BM25.search,
-        flights_tool=search_flights,
-        airport_db_tool=query_airport_db,
-    )
+    try:
+        agent_out = run_darija_agent(
+            user_message=request.message,
+            history=history,
+            nlu=nlu,
+            entities=entities,
+            rag_tool=BM25.search,
+            flights_tool=search_flights,
+            airport_db_tool=query_airport_db,
+        )
+    except Exception as error:  # no key, no network, missing langchain, ...
+        LOGGER.warning("LLM agent unavailable, using rule-based fallback: %s", error)
+        agent_out = _fallback_agent(
+            request.message,
+            nlu,
+            entities,
+            SESSIONS.get_manager(request.session_id),
+        )
     response = agent_out["response"]
     documents = agent_out["documents"]
     flights = agent_out["flights"]
@@ -839,8 +901,9 @@ def chat(request: ChatRequest) -> ChatResponse:
             "action": action,
             "intent": nlu["intent"]["label"],
             "source": source,
-            "missing_slots": [],
-            "slots": {e["label"].lower(): [e["text"]] for e in entities},
+            "missing_slots": agent_out.get("missing_slots", []),
+            "slots": agent_out.get("slots")
+            or {e["label"].lower(): [e["text"]] for e in entities},
         },
         context=context,
         latency_ms=(time.perf_counter() - started) * 1000,
