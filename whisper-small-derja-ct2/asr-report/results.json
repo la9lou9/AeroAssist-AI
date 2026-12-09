@@ -1,0 +1,74 @@
+{
+  "current": {
+    "model": "TheBiggyBang/whisper-small-tunisian-derja-ct2",
+    "device": "cuda",
+    "compute_type": "float16",
+    "median_latency_ms": 217.9,
+    "metrics": {
+      "tunisian_asr": {
+        "clips": 300,
+        "wer": 0.5455,
+        "cer": 0.2987,
+        "wer_norm": 0.5283,
+        "cer_norm": 0.2912
+      },
+      "tunifra": {
+        "clips": 300,
+        "wer": 0.6391,
+        "cer": 0.2634,
+        "wer_norm": 0.6013,
+        "cer_norm": 0.2463
+      },
+      "slurp_tn": {
+        "clips": 300,
+        "wer": 0.6299,
+        "cer": 0.3434,
+        "wer_norm": 0.5838,
+        "cer_norm": 0.3288
+      },
+      "all": {
+        "clips": 900,
+        "wer": 0.5987,
+        "cer": 0.2937,
+        "wer_norm": 0.5677,
+        "cer_norm": 0.2812
+      }
+    }
+  },
+  "finetuned": {
+    "model": "/content/whisper-small-derja-ct2",
+    "device": "cuda",
+    "compute_type": "float16",
+    "median_latency_ms": 227.5,
+    "metrics": {
+      "tunisian_asr": {
+        "clips": 300,
+        "wer": 0.9733,
+        "cer": 0.7439,
+        "wer_norm": 0.9525,
+        "cer_norm": 0.7374
+      },
+      "tunifra": {
+        "clips": 300,
+        "wer": 0.7033,
+        "cer": 0.4699,
+        "wer_norm": 0.6852,
+        "cer_norm": 0.4579
+      },
+      "slurp_tn": {
+        "clips": 300,
+        "wer": 0.6731,
+        "cer": 0.4515,
+        "wer_norm": 0.6468,
+        "cer_norm": 0.445
+      },
+      "all": {
+        "clips": 900,
+        "wer": 0.8089,
+        "cer": 0.581,
+        "wer_norm": 0.7889,
+        "cer_norm": 0.5724
+      }
+    }
+  }
+}

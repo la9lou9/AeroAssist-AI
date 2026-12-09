@@ -1,0 +1,11 @@
+{
+  "eval_loss": 0.5377492308616638,
+  "eval_wer": 0.5706973768394114,
+  "eval_cer": 0.3084458778472082,
+  "eval_wer_norm": 0.5607693933629254,
+  "eval_cer_norm": 0.30155210643015523,
+  "eval_runtime": 161.7239,
+  "eval_samples_per_second": 2.783,
+  "eval_steps_per_second": 0.352,
+  "epoch": 1.491
+}
