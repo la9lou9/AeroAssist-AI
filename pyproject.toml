@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aeroassist-tn"
+version = "2.0.0"
+description = "Tunisian-Darija airport assistant: NLU, NER, dialogue, hybrid RAG, agent tools, ASR and TTS."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic>=2",
+    "httpx",
+    "numpy<2",
+    "rank-bm25",
+    "python-multipart",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch==2.1.2",
+    "transformers==4.44.2",
+    "datasets",
+    "accelerate",
+    "scikit-learn",
+    "pandas",
+    "scipy",
+    "joblib",
+    "seqeval",
+    "python-crfsuite",
+]
+rag = ["chromadb", "langchain", "langchain-core", "langchain-openai"]
+audio = ["faster-whisper==1.2.1", "soundfile", "av", "edge-tts", "huggingface_hub"]
+eval = ["sacrebleu", "rouge-score", "jiwer"]
+dev = ["pytest", "pytest-cov", "httpx", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = ["data", "models", "reports", ".venv"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# The Kaggle kernel configures the environment before importing the model code.
+"scripts/kaggle_qwen_sft/train_qwen_kaggle.py" = ["E402"]
+
