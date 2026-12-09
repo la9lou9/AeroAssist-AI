@@ -28,7 +28,7 @@ Derja has no standard spelling, so two WERs are reported:
 - **WER** - transcripts compared as written (only diacritics and spacing cleaned).
 - **WER (normalized)** - also folds أ/إ/آ to ا, ة to ه, ى to ي, Eastern Arabic digits, French accents, punctuation and casing. This is the fairer number; the raw one shows how much is spelling.
 
-Both models are decoded exactly like the app (faster-whisper, beam 3, VAD on) on the same first N test clips per corpus. CER is included because WER is harsh on clitics like و and ل attached to words.
+Both models are scored on the same first N test clips per corpus. `--profile app` (default) decodes exactly like the app (faster-whisper, beam 3, VAD on). `--profile notimestamps` decodes the way the model was fine-tuned (no timestamp tokens) and retries at higher temperature when the output loops; use it if the fine-tuned model repeats phrases. CER is included because WER is harsh on clitics like و and ل attached to words.
 
 ## Run it on Kaggle
 

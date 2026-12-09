@@ -25,9 +25,17 @@ from pathlib import Path
 from src.asr.finetune import data
 from src.asr.finetune.normalize import clean_text, normalize_for_wer
 
-# same settings as WhisperAdapter.transcribe
-DECODE = dict(language="ar", task="transcribe", beam_size=3, temperature=0.0,
-              vad_filter=True, condition_on_previous_text=False)
+# "app": same settings as WhisperAdapter.transcribe.
+# "notimestamps": decodes the way the model was fine-tuned (no timestamp
+# tokens) and lets faster-whisper retry at a higher temperature when the
+# output looks like a repetition loop (compression ratio > 2.4).
+PROFILES = {
+    "app": dict(language="ar", task="transcribe", beam_size=3, temperature=0.0,
+                vad_filter=True, condition_on_previous_text=False),
+    "notimestamps": dict(language="ar", task="transcribe", beam_size=3,
+                         temperature=[0.0, 0.2, 0.4, 0.6], vad_filter=True,
+                         condition_on_previous_text=False, without_timestamps=True),
+}
 
 
 def preload_cuda_libs():
@@ -63,14 +71,14 @@ def score(rows):
     }
 
 
-def transcribe_all(model_path, clips, device, compute_type):
+def transcribe_all(model_path, clips, device, compute_type, decode):
     from faster_whisper import WhisperModel
 
     model = WhisperModel(model_path, device=device, compute_type=compute_type)
     rows = []
     for clip in clips:
         start = time.perf_counter()
-        segments, _ = model.transcribe(clip["array"], **DECODE)
+        segments, _ = model.transcribe(clip["array"], **decode)
         text = clean_text(" ".join(s.text.strip() for s in segments))
         rows.append({
             "source": clip["source"],
@@ -105,6 +113,8 @@ def main(argv=None):
     p.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
     p.add_argument("--compute-type", default=None,
                    help="default float16 on GPU, int8 on CPU (as in the app)")
+    p.add_argument("--profile", default="app", choices=sorted(PROFILES),
+                   help="decoding settings; 'notimestamps' matches how the model was trained")
     p.add_argument("--out", default="reports/asr")
     args = p.parse_args(argv)
 
@@ -130,13 +140,14 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     results, samples = {}, []
     for label, path in models.items():
-        print(f"Transcribing with {label} ({path}) on {device}/{compute_type}...", flush=True)
-        rows = transcribe_all(path, clips, device, compute_type)
+        print(f"Transcribing with {label} ({path}) on {device}/{compute_type}, profile {args.profile}...", flush=True)
+        rows = transcribe_all(path, clips, device, compute_type, PROFILES[args.profile])
         metrics = {n: score([r for r in rows if r["source"] == n]) for n in names
                    if any(r["source"] == n for r in rows)}
         metrics["all"] = score(rows)
         latency = sorted(r["latency_ms"] for r in rows)
         results[label] = {"model": path, "device": device, "compute_type": compute_type,
+                          "profile": args.profile,
                           "median_latency_ms": latency[len(latency) // 2],
                           "metrics": metrics}
         for r in rows:
