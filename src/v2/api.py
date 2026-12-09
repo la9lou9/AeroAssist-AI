@@ -224,7 +224,16 @@ def init_db(force: bool = False) -> None:
 
     rows: dict[tuple[str, str], dict] = {}
     for split in SPLITS:
-        for record in load_split(split, RAW_V2):
+        try:
+            records = load_split(split, RAW_V2)
+        except FileNotFoundError:
+            LOGGER.warning(
+                "Raw V2 split %r not found under %s; seeding extra flights only",
+                split,
+                RAW_V2,
+            )
+            continue
+        for record in records:
             result = record.get("api_result")
             if not result:
                 continue
@@ -396,9 +405,16 @@ class HybridKnowledge:
     """Hybrid RAG combining BM25 lexical search and E5 dense vectors via RRF."""
 
     def __init__(self) -> None:
-        self.documents: list[dict] = list(load_knowledge(RAW_V2).values())
+        try:
+            self.documents: list[dict] = list(load_knowledge(RAW_V2).values())
+        except FileNotFoundError:
+            LOGGER.warning(
+                "Raw V2 knowledge base not found at %s; using approved documents only",
+                RAW_V2 / "knowledge_base.jsonl",
+            )
+            self.documents = []
         approved_dir = Path(__file__).resolve().parents[2] / "data" / "knowledge" / "approved"
-        for path in approved_dir.glob("*.json"):
+        for path in sorted(approved_dir.glob("*.json")):
             payload = json.loads(path.read_text(encoding="utf-8"))
             self.documents.append(
                 {
@@ -413,7 +429,9 @@ class HybridKnowledge:
         self.ids = [document["document_id"] for document in self.documents]
         self.by_id = {document["document_id"]: document for document in self.documents}
         self.tokenized = [self._tokens(document["text"]) for document in self.documents]
-        self.bm25 = BM25Okapi(self.tokenized)
+        # BM25Okapi rejects an empty corpus; with no documents the API still
+        # has to boot, so keep `bm25` as None and make search return [].
+        self.bm25 = BM25Okapi(self.tokenized) if self.tokenized else None
 
         self._encoder = None
         self._collection = None
@@ -474,6 +492,8 @@ class HybridKnowledge:
             return False
 
     def search(self, query: str, top_k: int = 2, depth: int = 30) -> list[dict]:
+        if self.bm25 is None:
+            return []
         bm25_scores = self.bm25.get_scores(self._tokens(query))
         bm25_order = np.argsort(bm25_scores)[::-1][:depth]
 
