@@ -450,7 +450,8 @@ make api            # uvicorn --reload
 
 - **Tests** : `tests/` couvre la normalisation/alignement BIO, le manager de
   dialogue, la correction ASR et un smoke test de l'API (santé, vols, RAG,
-  repli sans clé LLM).
+  repli sans clé LLM). Voir [CONTRIBUTING.md](CONTRIBUTING.md) pour installer
+  l'environnement et la convention de commits.
 - **CI** : `.github/workflows/ci.yml` exécute `ruff`, `compileall` et `pytest`
   sur Python 3.10 et 3.12 à chaque push / pull request.
 - **Mode dégradé testé** : le service doit démarrer sans `data/raw/v2`, sans
