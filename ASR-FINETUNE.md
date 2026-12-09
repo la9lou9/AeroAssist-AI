@@ -65,6 +65,23 @@ python -m src.asr.cli --file sample.wav
 
 Without the variable the app keeps using the current checkpoint.
 
+## Airport vocabulary in the web app
+
+`/api/transcribe` (in `src/passenger_web/api.py`) adds three things on top of the model, all in `src/asr/airport.py`:
+
+- **Airport prompt.** An example Derja airport sentence is passed to Whisper as `initial_prompt`. It steers it toward words like الفول, البوابة, الباقاج, تأخر, قداش and toward writing digits and codes (TU 720, B12) directly.
+- **Post-processing.** Number words become digits and spelled-out letters next to a number become a code: "تي يو سبعة مية و عشرين" → "TU 720", "البوابة بي اثناش" → "البوابة B 12". Known airline codes decide between look-alikes (بي = B or P). Everyday words that sound like letters (اي, في, اش, او) are left alone unless they're clearly part of a code.
+- **Decoding without timestamps,** with retries when the output loops, and more CPU threads.
+
+The response has `text` (processed) and `raw_text` (straight from Whisper). Each part can be switched off before launching, to compare:
+
+```bash
+export AEROASSIST_ASR_PROMPT=0        # no airport prompt
+export AEROASSIST_ASR_POSTPROCESS=0   # keep numbers as words
+export AEROASSIST_ASR_TIMESTAMPS=1    # old decoding
+export AEROASSIST_ASR_THREADS=8       # CPU threads (default: half the logical cores)
+```
+
 ## Limits
 
 - None of the corpora is airport speech. Flight numbers, gate names and airline names will be the weakest part; a few hundred recorded kiosk questions would be the most useful next dataset, and the right test set for the final claim.

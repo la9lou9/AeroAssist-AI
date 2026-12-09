@@ -9,11 +9,23 @@ from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from src.asr import airport
+
 ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIR = Path(os.environ.get('AEROASSIST_MODEL_DIR', ROOT / 'models/aeroassist-transformer-v2-10k-adapted'))
 ASR_MODEL = os.environ.get('AEROASSIST_ASR_MODEL', 'TheBiggyBang/whisper-small-tunisian-derja-ct2')
 ASR_CACHE = os.environ.get('AEROASSIST_ASR_CACHE', str(ROOT / 'models/hf-cache'))
 MAX_AUDIO = 12 * 1024 * 1024
+# Speech recognition switches (set to 0/1 before launching to compare):
+#   AEROASSIST_ASR_THREADS     CPU threads for Whisper (default: half the logical cores)
+#   AEROASSIST_ASR_TIMESTAMPS  1 = decode with timestamp tokens (old behaviour; makes the
+#                              fine-tuned model repeat itself)
+#   AEROASSIST_ASR_PROMPT      0 = no airport example sentence for Whisper
+#   AEROASSIST_ASR_POSTPROCESS 0 = keep numbers/letters as words ("سبعة مية" not "700")
+ASR_THREADS = int(os.environ.get('AEROASSIST_ASR_THREADS', max(2, (os.cpu_count() or 4) // 2)))
+ASR_TIMESTAMPS = os.environ.get('AEROASSIST_ASR_TIMESTAMPS', '0') == '1'
+ASR_PROMPT = os.environ.get('AEROASSIST_ASR_PROMPT', '1') != '0'
+ASR_POSTPROCESS = os.environ.get('AEROASSIST_ASR_POSTPROCESS', '1') != '0'
 app = FastAPI(title='AeroAssist Passenger API')
 log = logging.getLogger(__name__)
 _chat_lock, _asr_lock = Lock(), Lock()
@@ -39,7 +51,7 @@ def get_whisper():
     global _whisper
     if _whisper is None:
         from faster_whisper import WhisperModel
-        _whisper = WhisperModel(ASR_MODEL, device='cpu', compute_type='int8', cpu_threads=2,
+        _whisper = WhisperModel(ASR_MODEL, device='cpu', compute_type='int8', cpu_threads=ASR_THREADS,
                                 download_root=ASR_CACHE, local_files_only=True)
     return _whisper
 
@@ -86,9 +98,12 @@ def transcribe(audio: UploadFile = File(...)):
             path.write_bytes(content)
             with _asr_lock:
                 segments, _ = get_whisper().transcribe(str(path), language='ar', task='transcribe',
-                    beam_size=3, temperature=0, vad_filter=True, condition_on_previous_text=False)
-                text = ' '.join(s.text.strip() for s in segments).strip()
-        return {'text': text}
+                    beam_size=3, temperature=[0.0, 0.2, 0.4, 0.6], vad_filter=True,
+                    condition_on_previous_text=False, without_timestamps=not ASR_TIMESTAMPS,
+                    initial_prompt=airport.PROMPT if ASR_PROMPT else None)
+                raw = ' '.join(s.text.strip() for s in segments).strip()
+        text = airport.postprocess(raw) if ASR_POSTPROCESS else raw
+        return {'text': text, 'raw_text': raw}
     except Exception:
         log.exception('Transcription failed')
         raise HTTPException(503, 'Speech recognition failed. Check the local Whisper model and backend terminal.')
