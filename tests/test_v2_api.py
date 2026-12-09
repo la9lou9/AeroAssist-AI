@@ -66,3 +66,23 @@ def test_chat_asks_for_missing_flight_number(monkeypatch):
     assert "نومرو" in response.json()["response"]
     assert response.json()["plan"]["missing_slots"] == ["flight_number"]
 
+
+def test_fallback_resumes_pending_action_on_bare_flight_number(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with TestClient(api.app) as client:
+        first = client.post(
+            "/api/chat",
+            json={"message": "وقتاش تقلع الرحلة؟", "session_id": "resume-test"},
+        ).json()
+        second = client.post(
+            "/api/chat",
+            json={"message": "TU720", "session_id": "resume-test"},
+        ).json()
+
+    assert first["plan"]["missing_slots"] == ["flight_number"]
+    assert second["plan"]["action"] == "get_departure_time"
+    assert second["plan"]["missing_slots"] == []
+    assert second["context"]["api_result"]["flight_number"] == "TU720"
+    assert second["response"].strip()
+
+

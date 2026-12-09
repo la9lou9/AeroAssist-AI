@@ -693,6 +693,8 @@ class NLUPipeline:
 
     @staticmethod
     def _fallback_intent(text: str) -> str:
+        if re.fullmatch(r"\s*[A-Za-z]{2}\s?\d{2,4}\s*", text):
+            return "provide_flight_number"
         value = text.casefold()
         rules = [
             (("باب", "gate", "porte"), "porte_embarquement"),
@@ -831,6 +833,7 @@ def _fallback_agent(
         "flights": flights,
         "missing_slots": plan.missing_slots,
         "slots": plan.slots,
+        "action": plan.action,
     }
 
 
@@ -899,7 +902,7 @@ def chat(request: ChatRequest) -> ChatResponse:
         response=response,
         nlu=nlu,
         plan={
-            "action": action,
+            "action": agent_out.get("action", action),
             "intent": nlu["intent"]["label"],
             "source": source,
             "missing_slots": agent_out.get("missing_slots", []),
