@@ -1,119 +1,65 @@
-
-# Python environment
-.venv/
-venv/
-
-# Python cache
-__pycache__/
-*.pyc
-.pytest_cache/
-
-# IDE
-.vscode/
-.idea/
-
-# Environment variables
-.env
-.env.*
-
-# Model weights
-models/*
-!models/.gitkeep
-
-# Datasets
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-
-# Generated files
-reports/
-logs/
-outputs/
-mlruns/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# OS files
-Thumbs.db
-.DS_Store
-# Python virtual environments
+# --- Python environments ---------------------------------------------------
 .venv/
 .venv-*/
 venv/
 env/
 
-# Python cache
+# --- Python caches and build artefacts ------------------------------------
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
 
-# Environment variables and secrets
+# --- Environment variables and secrets ------------------------------------
 .env
 .env.*
 !.env.example
+kaggle.json
+secrets*.json
+*.pem
 
-# ML models and checkpoints
-*.pt
-*.pth
-*.safetensors
-*.ckpt
-*.onnx
-checkpoints/
-
-# Cache
-.cache/
-.huggingface/
-
-# Logs
-*.log
-logs/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# IDE
-.vscode/
-.idea/
-
-# OS
-.DS_Store
-Thumbs.db
-# Training datasets
-/data/training/
-
-# Model weights and checkpoints
-/models/
+# --- Model weights and checkpoints ----------------------------------------
+models/*
+!models/.gitkeep
 *.pt
 *.pth
 *.bin
 *.safetensors
 *.ckpt
 *.onnx
-
-# Python cache
-__pycache__/
-*.pyc
-.pytest_cache/
-
-# Training outputs
 checkpoints/
+
+# --- Datasets and generated outputs ---------------------------------------
+# Raw corpora are distributed separately (see README section 4).
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+reports/
+logs/
+outputs/
 runs/
 wandb/
+mlruns/
+
+# --- Tool caches ----------------------------------------------------------
+.cache/
+.huggingface/
+chroma_db/
+
+# --- Logs and temporary files ---------------------------------------------
 *.log
-
-# Environment and secrets
-.env
-.env.*
-!.env.example
-kaggle.json
-
-# Temporary files
 *.tmp
 *.zip
 .history/
-*.pem
-secrets*.json
+
+# --- Editors and OS -------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
