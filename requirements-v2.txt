@@ -16,6 +16,7 @@ rank-bm25
 sacrebleu
 rouge-score
 jiwer
+faster-whisper==1.2.1   # Silero VAD v6 (ONNX) used by src/v2/asr.py
 soundfile
 fastapi
 uvicorn[standard]

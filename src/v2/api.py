@@ -12,6 +12,7 @@ must not be presented as an official airline or airport information system.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -40,8 +41,7 @@ from src.v2.data import (
     load_knowledge,
     load_split,
 )
-from src.v2.dialogue import API_ACTIONS, RuleDialogueManager
-from src.v2.nlg import generate_darija_response, run_darija_agent
+from src.v2.nlg import run_darija_agent
 from src.v2.preprocess import Preprocessor
 from src.v2.text import normalize_for_model, tokenize_with_offsets
 
@@ -117,6 +117,106 @@ def init_db(force: bool = False) -> None:
         )
         """
     )
+    connection.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS baggage_policies (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            airline_code TEXT NOT NULL,
+            airline_name TEXT NOT NULL,
+            ticket_class TEXT NOT NULL,
+            cabin_max_kg INTEGER NOT NULL,
+            cabin_dimensions TEXT NOT NULL,
+            checked_max_kg INTEGER NOT NULL,
+            extra_bag_fee_tnd INTEGER NOT NULL,
+            notes_ar TEXT
+        );
+        CREATE TABLE IF NOT EXISTS airport_services (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name_ar TEXT NOT NULL,
+            name_fr TEXT NOT NULL,
+            category TEXT NOT NULL,
+            terminal TEXT NOT NULL,
+            zone TEXT NOT NULL,
+            open_hours TEXT NOT NULL,
+            is_24h INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS transport_options (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            type TEXT NOT NULL,
+            route_or_zone TEXT NOT NULL,
+            price_tnd REAL NOT NULL,
+            frequency_min INTEGER,
+            first_departure TEXT,
+            last_departure TEXT,
+            notes_ar TEXT
+        );
+        CREATE TABLE IF NOT EXISTS checkin_counters (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            airline_code TEXT NOT NULL,
+            airline_name TEXT NOT NULL,
+            terminal TEXT NOT NULL,
+            counter_range TEXT NOT NULL,
+            opens_before_min INTEGER NOT NULL,
+            closes_before_min INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS lost_and_found_tickets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ticket_id TEXT NOT NULL UNIQUE,
+            flight_number TEXT,
+            passenger_name TEXT,
+            item_description TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            created_at TEXT NOT NULL
+        );
+        """
+    )
+    if connection.execute("SELECT COUNT(*) FROM baggage_policies").fetchone()[0] == 0:
+        connection.executemany(
+            "INSERT INTO baggage_policies (airline_code, airline_name, ticket_class, cabin_max_kg, cabin_dimensions, checked_max_kg, extra_bag_fee_tnd, notes_ar) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                ("TU", "Tunisair", "Economy", 8, "55x40x25 cm", 23, 180, "حقيبة يد 8 كغ + حقيبة سoute 23 كغ"),
+                ("TU", "Tunisair", "Business", 10, "55x40x25 cm", 32, 180, "حقيبتان في السوت 32 كغ للواحدة"),
+                ("AF", "Air France", "Economy", 12, "55x35x25 cm", 23, 210, "حقيبة يد + إكسسوار بوزن جملي 12 كغ"),
+                ("TO", "Transavia", "Basic", 10, "55x35x25 cm", 0, 140, "التذكرة الأساسية تشمل حقيبة يد فقط"),
+                ("QR", "Qatar Airways", "Economy", 7, "50x37x25 cm", 30, 250, "وزن السوت 30 كغ على أغلب الرحلات"),
+                ("LH", "Lufthansa", "Economy", 8, "55x40x23 cm", 23, 200, "حقيبة يد 8 كغ + سوت 23 كغ"),
+            ],
+        )
+    if connection.execute("SELECT COUNT(*) FROM airport_services").fetchone()[0] == 0:
+        connection.executemany(
+            "INSERT INTO airport_services (name_ar, name_fr, category, terminal, zone, open_hours, is_24h) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+                ("مقهى ومطعم قرطاج", "Café Restaurant Carthage", "restau", "T1", "Hall Départ", "00:00-24:00", 1),
+                ("مكتب الصرف التونسي", "Bureau de Change", "change", "T1", "Arrivées & Départs", "00:00-24:00", 1),
+                ("صيدلية المطار", "Pharmacie Aéroport", "pharmacie", "T1", "Hall Public", "06:00-22:00", 0),
+                ("واي فاي مجاني", "Wi-Fi Gratuit (AeroAssist-Free)", "wifi", "T1/T2", "Toutes zones", "00:00-24:00", 1),
+                ("قاعة الصلاة", "Salle de Prière", "prière", "T1", "Niveau 1", "00:00-24:00", 1),
+                ("خدمة ذوي الاحتياجات الخاصة", "Assistance PMR", "pmr", "T1/T2", "Comptoir Accueil", "00:00-24:00", 1),
+            ],
+        )
+    if connection.execute("SELECT COUNT(*) FROM transport_options").fetchone()[0] == 0:
+        connection.executemany(
+            "INSERT INTO transport_options (type, route_or_zone, price_tnd, frequency_min, first_departure, last_departure, notes_ar) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+                ("bus", "الخط 35 - وسط مدينة تونس (SNT)", 1.5, 30, "05:30", "22:30", "ينطلق من أمام قاعة الوصول"),
+                ("bus", "حافلة خاصة - الحمامات / سوسة", 18.0, 60, "06:00", "21:00", "تذاكر عند السائق أو الشباك"),
+                ("taxi", "تاكسي المطار الرسمي (تونس الكبرى)", 25.0, 1, "00:00", "24:00", "بالعداد + معلوم المطار الليلي بعد 21:00"),
+                ("parking", "مأوى السيارات القصير المدى (P1)", 4.0, None, "00:00", "24:00", "4 دنانير للساعة الأولى"),
+                ("parking", "مأوى السيارات الطويل المدى (P2)", 15.0, None, "00:00", "24:00", "15 دينار لليوم الكامل"),
+            ],
+        )
+    if connection.execute("SELECT COUNT(*) FROM checkin_counters").fetchone()[0] == 0:
+        connection.executemany(
+            "INSERT INTO checkin_counters (airline_code, airline_name, terminal, counter_range, opens_before_min, closes_before_min) VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                ("TU", "Tunisair", "T1", "1-18", 180, 45),
+                ("AF", "Air France", "T1", "19-26", 180, 45),
+                ("TO", "Transavia", "T1", "27-32", 150, 40),
+                ("QR", "Qatar Airways", "T1", "33-38", 180, 60),
+                ("AT", "Royal Air Maroc", "T2", "1-8", 180, 45),
+                ("LH", "Lufthansa", "T1", "39-44", 180, 45),
+            ],
+        )
     connection.commit()
     if connection.execute("SELECT COUNT(*) FROM flights").fetchone()[0] > 0 and not force:
         connection.close()
@@ -230,8 +330,26 @@ def search_flights(
     query = "SELECT * FROM flights WHERE 1=1"
     params: list[Any] = []
     if destination:
+        dest_norm = destination.strip().lower()
+        dest_aliases = {
+            "القاهرة": "cairo",
+            "le caire": "cairo",
+            "باريس": "paris",
+            "تونس": "tunis",
+            "روما": "rome",
+            "لندن": "london",
+            "نيس": "nice",
+            "ليون": "lyon",
+            "مرسيليا": "marseille",
+            "مارسيليا": "marseille",
+            "تولوز": "toulouse",
+            "الدار البيضاء": "casablanca",
+            "كازابلانكا": "casablanca",
+            "فرانكفورت": "frankfurt",
+        }
+        dest_norm = dest_aliases.get(dest_norm, dest_norm)
         query += " AND LOWER(destination) LIKE ?"
-        params.append(f"%{destination.strip().lower()}%")
+        params.append(f"%{dest_norm}%")
     if status:
         query += " AND status = ?"
         params.append(status.strip().lower())
@@ -265,13 +383,7 @@ class ChatResponse(BaseModel):
 
 class SessionStore:
     def __init__(self) -> None:
-        self.sessions: dict[str, RuleDialogueManager] = {}
         self.histories: dict[str, list[dict[str, str]]] = {}
-
-    def get(self, session_id: str) -> RuleDialogueManager:
-        if session_id not in self.sessions:
-            self.sessions[session_id] = RuleDialogueManager()
-        return self.sessions[session_id]
 
     def get_history(self, session_id: str) -> list[dict[str, str]]:
         return self.histories.setdefault(session_id, [])
@@ -304,7 +416,7 @@ class HybridKnowledge:
         self.bm25 = BM25Okapi(self.tokenized)
 
         self._encoder = None
-        self._embeddings: np.ndarray | None = None
+        self._collection = None
         self._e5_failed = False
 
     @staticmethod
@@ -317,31 +429,44 @@ class HybridKnowledge:
         ]
 
     def _ensure_e5(self) -> bool:
-        if self._embeddings is not None and self._encoder is not None:
+        if self._collection is not None and self._encoder is not None:
             return True
         if self._e5_failed:
             return False
         try:
+            import chromadb
             from src.v2.rag import E5Encoder
 
-            cache_dir = MODELS_V2 / "rag"
-            cache_dir.mkdir(parents=True, exist_ok=True)
-            cache_path = cache_dir / "e5_api_documents.npz"
-
             self._encoder = E5Encoder()
-            if cache_path.exists():
-                payload = np.load(cache_path, allow_pickle=True)
-                if list(payload["ids"]) == self.ids:
-                    self._embeddings = payload["embeddings"]
-                    return True
-
-            texts = [document["text"] for document in self.documents]
-            self._embeddings = self._encoder.encode(texts, prefix="passage")
-            np.savez_compressed(
-                cache_path,
-                ids=np.array(self.ids),
-                embeddings=self._embeddings,
+            chroma_dir = PROCESSED_V2 / "chroma_db"
+            chroma_dir.mkdir(parents=True, exist_ok=True)
+            client = chromadb.PersistentClient(path=str(chroma_dir))
+            collection = client.get_or_create_collection(
+                name="aeroassist_knowledge",
+                metadata={"hnsw:space": "cosine"},
             )
+            if collection.count() != len(self.ids):
+                if collection.count() > 0:
+                    client.delete_collection("aeroassist_knowledge")
+                    collection = client.create_collection(
+                        name="aeroassist_knowledge",
+                        metadata={"hnsw:space": "cosine"},
+                    )
+                texts = [document["text"] for document in self.documents]
+                embeddings = self._encoder.encode(texts, prefix="passage")
+                collection.add(
+                    ids=self.ids,
+                    documents=texts,
+                    embeddings=embeddings.tolist(),
+                    metadatas=[
+                        {
+                            "title": str(doc.get("title") or ""),
+                            "source_type": str(doc.get("source_type") or "synthetic"),
+                        }
+                        for doc in self.documents
+                    ],
+                )
+            self._collection = collection
             return True
         except Exception as error:
             self._e5_failed = True
@@ -359,8 +484,16 @@ class HybridKnowledge:
             ]
 
         query_vec = self._encoder.encode([query], prefix="query")[0]
-        vec_scores = self._embeddings @ query_vec
-        vec_order = np.argsort(vec_scores)[::-1][:depth]
+        chroma_res = self._collection.query(
+            query_embeddings=[query_vec.tolist()],
+            n_results=min(depth, len(self.ids)),
+        )
+        id_to_idx = {doc_id: idx for idx, doc_id in enumerate(self.ids)}
+        vec_order = [
+            id_to_idx[doc_id]
+            for doc_id in (chroma_res.get("ids") or [[]])[0]
+            if doc_id in id_to_idx
+        ]
 
         fused: dict[str, float] = {}
         for rank, index in enumerate(bm25_order):
@@ -502,6 +635,10 @@ class NLUPipeline:
         if "emotion" not in predictions:
             predictions["emotion"] = {"label": "neutre", "score": None}
 
+        intent_pred = predictions.get("intent", {})
+        if intent_pred.get("score") is not None and intent_pred["score"] < 0.45:
+            intent_pred["label"] = "out_of_scope"
+
         return predictions, self.predict_entities(text)
 
     def predict_entities(self, text: str) -> list[dict]:
@@ -552,10 +689,10 @@ NLU = NLUPipeline()
 
 def extract_entities(text: str) -> list[dict]:
     entities = []
-    for match in re.finditer(r"\b[A-Z]{2}\s?\d{2,4}\b", text):
+    for match in re.finditer(r"\b[A-Za-z]{2}\s?\d{2,4}\b", text):
         entities.append(
             {
-                "text": match.group(0).replace(" ", ""),
+                "text": match.group(0).replace(" ", "").upper(),
                 "label": "FLIGHT_NUMBER",
                 "start": match.start(),
                 "end": match.end(),
@@ -568,56 +705,91 @@ def extract_entities(text: str) -> list[dict]:
     return entities
 
 
+def query_airport_db(
+    table: str,
+    query: str | None = None,
+    flight_number: str | None = None,
+    passenger_name: str | None = None,
+) -> list[dict]:
+    """Query or update simulated airport business tables in SQLite."""
+    connection = connect()
+    try:
+        q = f"%{query.strip().lower()}%" if query else "%"
+        if table == "baggage_policies":
+            rows = connection.execute(
+                "SELECT * FROM baggage_policies WHERE LOWER(airline_code) LIKE ? OR LOWER(airline_name) LIKE ? OR LOWER(ticket_class) LIKE ? LIMIT 6",
+                (q, q, q),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        if table == "airport_services":
+            rows = connection.execute(
+                "SELECT * FROM airport_services WHERE LOWER(category) LIKE ? OR LOWER(name_fr) LIKE ? OR LOWER(name_ar) LIKE ? LIMIT 6",
+                (q, q, q),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        if table == "transport_options":
+            rows = connection.execute(
+                "SELECT * FROM transport_options WHERE LOWER(type) LIKE ? OR LOWER(route_or_zone) LIKE ? LIMIT 6",
+                (q, q),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        if table == "checkin_counters":
+            rows = connection.execute(
+                "SELECT * FROM checkin_counters WHERE LOWER(airline_code) LIKE ? OR LOWER(airline_name) LIKE ? LIMIT 6",
+                (q, q),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        if table == "lost_and_found_tickets":
+            if query and query.startswith("CREATE:"):
+                desc = query.removeprefix("CREATE:").strip()
+                ticket_id = f"LF-{uuid.uuid4().hex[:6].upper()}"
+                now = time.strftime("%Y-%m-%d %H:%M:%S")
+                connection.execute(
+                    "INSERT INTO lost_and_found_tickets (ticket_id, flight_number, passenger_name, item_description, status, created_at) VALUES (?, ?, ?, ?, 'open', ?)",
+                    (ticket_id, flight_number, passenger_name, desc, now),
+                )
+                connection.commit()
+                return [{"ticket_id": ticket_id, "status": "open", "item_description": desc, "created_at": now}]
+            rows = connection.execute(
+                "SELECT * FROM lost_and_found_tickets WHERE LOWER(ticket_id) LIKE ? OR LOWER(item_description) LIKE ? ORDER BY id DESC LIMIT 5",
+                (q, q),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        return []
+    finally:
+        connection.close()
+
+
 def chat(request: ChatRequest) -> ChatResponse:
     started = time.perf_counter()
-    manager = SESSIONS.get(request.session_id)
     history = SESSIONS.get_history(request.session_id)
     nlu, entities = NLU.predict(request.message)
-    plan = manager.handle(request.message, nlu["intent"]["label"], entities)
 
     api_result: dict | None = None
     documents: list[dict] = []
-    action = plan.action
-    source = plan.source
 
-    try:
-        agent_out = run_darija_agent(
-            user_message=request.message,
-            history=history,
-            nlu=nlu,
-            entities=entities,
-            rag_tool=BM25.search,
-            flights_tool=search_flights,
-        )
-        response = agent_out["response"]
-        documents = agent_out["documents"]
-        flights = agent_out["flights"]
-        api_result = flights[0] if flights else None
-        used = set(agent_out["tools_used"])
-        if used == {"search_rag", "query_flights"}:
-            source, action = "hybrid", "agent_rag+flights"
-        elif "query_flights" in used:
-            source, action = "api", "agent_flights"
-        elif "search_rag" in used:
-            source, action = "rag", "agent_rag"
-        else:
-            source, action = "direct", "agent_direct"
-    except Exception as error:
-        LOGGER.warning("Agent fallback to rule+template: %s", error)
-        flight = manager.state.first("flight_number")
-        api_result = get_flight(flight) if flight else None
-        if plan.source in ("rag", "hybrid") or plan.action == "search_unknown":
-            documents = BM25.search(request.message, top_k=2)
-        response = generate_darija_response(
-            user_message=request.message,
-            action=plan.action,
-            intent=plan.intent,
-            api_result=api_result,
-            documents=documents,
-            missing_slots=plan.missing_slots,
-            include_simulation_notice=bool(api_result),
-            use_llm=False,
-        )
+    agent_out = run_darija_agent(
+        user_message=request.message,
+        history=history,
+        nlu=nlu,
+        entities=entities,
+        rag_tool=BM25.search,
+        flights_tool=search_flights,
+        airport_db_tool=query_airport_db,
+    )
+    response = agent_out["response"]
+    documents = agent_out["documents"]
+    flights = agent_out["flights"]
+    api_result = flights[0] if flights else None
+    used = set(agent_out["tools_used"])
+    if used == {"search_rag", "query_flights"}:
+        source, action = "hybrid", "agent_rag+flights"
+    elif "query_flights" in used:
+        source, action = "api", "agent_flights"
+    elif "search_rag" in used:
+        source, action = "rag", "agent_rag"
+    else:
+        source, action = "direct", "agent_direct"
 
     history.append({"role": "user", "content": request.message})
     history.append({"role": "assistant", "content": response})
@@ -645,10 +817,10 @@ def chat(request: ChatRequest) -> ChatResponse:
         nlu=nlu,
         plan={
             "action": action,
-            "intent": plan.intent,
+            "intent": nlu["intent"]["label"],
             "source": source,
-            "missing_slots": plan.missing_slots,
-            "slots": plan.slots,
+            "missing_slots": [],
+            "slots": {e["label"].lower(): [e["text"]] for e in entities},
         },
         context=context,
         latency_ms=(time.perf_counter() - started) * 1000,
@@ -742,18 +914,12 @@ def get_asr():
         import torch
 
         if torch.cuda.is_available():
-            from transformers import WhisperForConditionalGeneration, WhisperProcessor
+            from src.v2.asr import WhisperASR
 
-            device = "cuda"
-            dtype = torch.float16
             for model_id in (ASR_MODEL_ID, ASR_FALLBACK_ID):
                 try:
-                    processor = WhisperProcessor.from_pretrained(model_id)
-                    model = WhisperForConditionalGeneration.from_pretrained(
-                        model_id, torch_dtype=dtype
-                    ).to(device)
-                    model.eval()
-                    ASR_ENGINE = ("whisper", (processor, model), device, model_id)
+                    engine = WhisperASR(model_id, device="cuda")
+                    ASR_ENGINE = ("whisper", engine, "cuda", model_id)
                     return ASR_ENGINE
                 except Exception as error:
                     LOGGER.warning("Failed to load %s (%s)", model_id, error)
@@ -825,36 +991,47 @@ async def transcribe(file: UploadFile = File(...)) -> dict:
         values = (values * (0.5 / peak)).astype(np.float32)
 
     backend, engine, device, model_id = get_asr()
+    extra: dict = {}
     if backend == "vosk":
         from vosk import KaldiRecognizer
+
+        from src.v2.asr import correct_transcript
 
         pcm16 = (np.clip(values, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes()
         rec = KaldiRecognizer(engine, 16000)
         rec.AcceptWaveform(pcm16)
-        text = json.loads(rec.FinalResult()).get("text", "").strip()
+        raw_text = json.loads(rec.FinalResult()).get("text", "").strip()
+        text, corrections = correct_transcript(raw_text)
+        extra = {"raw_text": raw_text, "corrections": corrections}
     else:
-        import torch
+        from src.v2.asr import DecodingConfig
 
-        processor, model = engine
-        extracted = processor.feature_extractor(
-            values,
-            sampling_rate=16000,
-            return_tensors="pt",
-            return_attention_mask=True,
-        )
-        features = extracted.input_features.to(device=device, dtype=model.dtype)
-        attention_mask = extracted.attention_mask.to(device=device)
-        generate_kwargs = {
-            "max_new_tokens": 128,
-            "attention_mask": attention_mask,
-            "no_repeat_ngram_size": 3,
+        # Settings chosen on SLURP-TN dev by `python -m src.v2.asr_tune`.
+        result = await asyncio.to_thread(engine.transcribe, values, DecodingConfig.load())
+        if not result.speech_detected:
+            raise HTTPException(
+                status_code=400,
+                detail="ما سمعتش كلام في التسجيل (aucune parole détectée). عاود حكي قريب من الميكروفون.",
+            )
+        text = result.text
+        extra = {
+            "raw_text": result.raw_text,
+            "corrections": result.corrections,
+            "speech_seconds": result.speech_seconds,
+            "inference_seconds": round(result.inference_seconds, 3),
+            "decoding": result.config,
         }
-        if model_id == ASR_FALLBACK_ID:
-            generate_kwargs["language"] = "ar"
-            generate_kwargs["task"] = "transcribe"
-        with torch.no_grad():
-            generated = model.generate(features, **generate_kwargs)
-        text = processor.batch_decode(generated, skip_special_tokens=True)[0].strip()
+
+    cleaned_words = text.strip().split()
+    if (
+        len(text.strip()) < 2
+        or (len(cleaned_words) == 1 and len(cleaned_words[0]) < 3)
+        or (len(cleaned_words) >= 3 and len(set(cleaned_words)) == 1)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="ما سمعتكش مليح، تنجم تعاود؟",
+        )
 
     duration = float(len(values)) / 16000
     return {
@@ -862,6 +1039,7 @@ async def transcribe(file: UploadFile = File(...)) -> dict:
         "model": model_id,
         "duration_seconds": round(duration, 2),
         "is_simulated": True,
+        **extra,
     }
 
 

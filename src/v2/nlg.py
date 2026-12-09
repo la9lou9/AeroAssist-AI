@@ -296,6 +296,7 @@ def run_darija_agent(
     *,
     rag_tool,
     flights_tool,
+    airport_db_tool=None,
     model: str | None = None,
     timeout: float = 25.0,
 ) -> dict:
@@ -394,13 +395,61 @@ def run_darija_agent(
         ),
     ]
 
+    if airport_db_tool is not None:
+        class QueryAirportDbInput(BaseModel):
+            table: str = Field(
+                description=(
+                    "Nom de la table SQLite: 'baggage_policies', 'airport_services', "
+                    "'transport_options', 'checkin_counters', ou 'lost_and_found_tickets'."
+                )
+            )
+            query: str | None = Field(
+                default=None,
+                description="Mot-clé de recherche (ex: 'TU', 'wifi', 'taxi', ou 'CREATE: description' pour créer un ticket objet perdu).",
+            )
+            flight_number: str | None = Field(default=None, description="Numéro de vol optionnel.")
+            passenger_name: str | None = Field(default=None, description="Nom du passager optionnel.")
+
+        def _query_airport_db(
+            table: str,
+            query: str | None = None,
+            flight_number: str | None = None,
+            passenger_name: str | None = None,
+        ) -> str:
+            used_tools.append("query_airport_db")
+            rows = airport_db_tool(
+                table=table,
+                query=query,
+                flight_number=flight_number,
+                passenger_name=passenger_name,
+            )
+            return json.dumps(rows, ensure_ascii=False)
+
+        tools.append(
+            StructuredTool.from_function(
+                func=_query_airport_db,
+                name="query_airport_db",
+                description=(
+                    "Interroge les tables métier SQLite de l'aéroport: baggage_policies, "
+                    "airport_services, transport_options, checkin_counters, lost_and_found_tickets."
+                ),
+                args_schema=QueryAirportDbInput,
+            )
+        )
+
     system_prompt = (
-        "أنت مساعد مطار تونسي ذكي (AeroAssist-TN). جاوب ديما بالدارجة التونسية الطبيعية والواضحة "
-        "(بالحروف العربية، أو بالعربيزي/الفرنسية كان المستخدم كتب بيهم).\n"
-        "عندك أداتين (tools):\n"
+        "أنت مساعد مطار تونسي ذكي (AeroAssist-TN). جاوب ديما بالدارجة التونسية الطبيعية والواضحة.\n"
+        "قواعد اللغة والكتابة الصارمة:\n"
+        "- استعمل الدارجة التونسية فقط (كلمات مثل: 'باش'، 'توا'، 'موش'، 'شنوة'، 'امشي'، 'كلم'، 'تثبت من'). ممنوع تستعمل العربية الفصحى الرسمية.\n"
+        "- كان المستخدم كتب بالحروف العربية، جاوب بالحروف العربية فقط.\n"
+        "- كان المستخدم كتب بالعربيزي (حروف لاتينية)، جاوب بالعربيزي فقط.\n"
+        "- ممنوع تخلط الحروف العربية واللاتينية في نفس الكلمة (مثلاً: ممنوع تكتب 'mبرمج' أو 'el مطار').\n\n"
+        "عندك الأدوات (tools) التالية:\n"
         "1) query_flights: للتثبت من حالة الرحلات، باب الركوب، الترمينال، والتوقيت في قاعدة البيانات.\n"
-        "2) search_rag: للبحث في دليل وإجراءات المطار (باجاج، سوائل، ويفي، تاكسي، باسبور، إلخ).\n\n"
+        "2) query_airport_db: للتثبت من قوانين الباجاج (baggage_policies)، خدمات المطار (airport_services)، النقل والباركينغ (transport_options)، كونتوارات التسجيل (checkin_counters)، وتذاكر الأمتعة المفقودة (lost_and_found_tickets).\n"
+        "3) search_rag: للبحث في دليل وإجراءات المطار العامة.\n\n"
         "قواعد صارمة:\n"
+        "- كان نية NLU هي out_of_scope أو سؤال عام/على المزاج (chitchat)، جاوب بطريقة طبيعية ولطيفة بلا ما تفرض إجراءات المطار.\n"
         "- استعمل الأدوات قبل ما تجاوب على أي سؤال يخص رحلة معينة أو قوانين/خدمات المطار.\n"
         "- ما تخترع حتى رقم رحلة، باب ركوب، توقيت، أو قاعدة غير موجودة في نتائج الأدوات.\n"
         "- إذا سأل المستخدم على رحلة بلا ما يعطي رقم الرحلة (ولم يظهر في تاريخ المحادثة)، اطلب رقم الرحلة بلطف بالدارجة.\n"
