@@ -1,0 +1,8 @@
+# Minimal runtime for the text/flights/RAG demo (no torch, no GPU models).
+fastapi
+uvicorn[standard]
+pydantic>=2
+httpx
+numpy<2
+rank-bm25
+python-multipart

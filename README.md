@@ -28,6 +28,9 @@ python -m pip install -r requirements-dev.txt
 cp .env.example .env          # facultatif : clés OpenRouter / Fish Audio
 python -m uvicorn src.v2.api:app --reload
 # http://127.0.0.1:8000  ·  /docs
+
+# Ou en une commande (image légère, démo texte/vols/RAG) :
+# docker compose up --build
 ```
 
 Sans clé `OPENROUTER_API_KEY`, `/api/chat` répond quand même : le manager de
@@ -141,7 +144,10 @@ AeroAssist-AI/
 ├── .github/workflows/ci.yml  # CI : ruff + compileall + pytest (3.10 / 3.12)
 ├── pyproject.toml            # métadonnées, extras, ruff, pytest
 ├── Makefile                  # install · dev · test · lint · api · prepare
+├── Dockerfile                # image de démo (texte/vols/RAG, sans GPU)
+├── docker-compose.yml        # docker compose up --build
 ├── requirements-v2.txt       # pile complète
+├── requirements-demo.txt     # runtime minimal de la démo
 ├── requirements-dev.txt      # environnement léger (tests + démo texte)
 └── .env.example              # variables : OpenRouter, Fish Audio, choix du TTS
 ```
@@ -449,5 +455,7 @@ make api            # uvicorn --reload
   sur Python 3.10 et 3.12 à chaque push / pull request.
 - **Mode dégradé testé** : le service doit démarrer sans `data/raw/v2`, sans
   checkpoints et sans `OPENROUTER_API_KEY`. Les tests le vérifient explicitement.
+- **Docker** : `docker compose up --build` construit une image `python:3.12-slim`
+  avec le runtime texte/vols/RAG ; vérifiée avec `GET /health` et `POST /api/chat`.
 - **Convention** : une seule évaluation sur le split test ; les choix
   d'hyperparamètres se font sur la validation.

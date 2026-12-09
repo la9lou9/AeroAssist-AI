@@ -1,0 +1,11 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Optional: enables the LLM agent. Without it the service uses the
+      # rule-based dialogue manager and grounded templates.
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemini-4-hydrogen}
+    restart: unless-stopped
