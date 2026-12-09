@@ -1,712 +1,540 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f8fafc" />
-  <title>AeroAssist-TN — مساعد المطار</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>مطار تونس قرطاج · المساعد الذكي</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f4f7fb;
+      --bg: #fafafa;
       --surface: #ffffff;
-      --surface-soft: #f8fafc;
-      --line: #e2e8f0;
-      --text: #0f172a;
+      --text: #1b2430;
       --muted: #64748b;
-      --primary: #0284c7;
-      --primary-soft: #e0f2fe;
-      --accent: #059669;
-      --accent-soft: #ecfdf5;
-      --warn-bg: #fffbeb;
-      --warn-text: #92400e;
-      --warn-line: #fde68a;
-      --danger: #e11d48;
-      --radius: 16px;
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --border: #e2e8f0;
+      --red: #c8102e;
+      --red-hover: #a50d26;
+      --red-soft: #fdf2f4;
+      --shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
     }
 
-    * {
-      box-sizing: border-box;
-    }
-
-    html,
-    body {
-      height: 100%;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
-      color: var(--text);
-      background: var(--bg);
       min-height: 100vh;
-    }
-
-    .app {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 16px;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #fff5f6 0%, var(--bg) 55%);
+      color: var(--text);
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      min-height: 100vh;
     }
 
-    header.topbar {
+    /* Top bar */
+    header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      padding: 14px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
-    .logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      display: grid;
-      place-items: center;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 18px;
-    }
-
-    .brand h1 {
+    .brand-text h1 {
       margin: 0;
-      font-size: 19px;
+      font-size: 16px;
+      font-weight: 800;
       line-height: 1.2;
     }
 
-    .brand p {
-      margin: 1px 0 0;
+    .brand-text span {
       font-size: 12px;
       color: var(--muted);
     }
 
-    .status {
+    .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 10px;
     }
 
-    .pill {
+    .pill-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 11px;
+      padding: 7px 16px;
       border-radius: 999px;
+      border: 1px solid var(--border);
       background: var(--surface);
-      border: 1px solid var(--line);
-      font-size: 12px;
-      color: var(--muted);
-      white-space: nowrap;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .pill-btn.active {
+      background: var(--red-soft);
+      border-color: var(--red);
+      color: var(--red);
     }
 
     .dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--muted);
+      background: #94a3b8;
+      display: inline-block;
     }
+    .dot.ok { background: #16a34a; }
+    .dot.err { background: var(--red); }
 
-    .dot.ok {
-      background: var(--accent);
-    }
-
-    .dot.err {
-      background: var(--danger);
-    }
-
-    .pill.sim {
-      background: var(--warn-bg);
-      color: var(--warn-text);
-      border-color: var(--warn-line);
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.6fr) minmax(270px, 0.85fr);
-      gap: 14px;
+    /* Main container */
+    main {
       flex: 1;
-      min-height: 0;
-    }
-
-    @media (max-width: 880px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-    }
-
-    /* Chat */
-    .chat {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 24px 16px 32px;
       display: flex;
       flex-direction: column;
-      min-height: 580px;
-      overflow: hidden;
-    }
-
-    .chat-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--line);
-      background: var(--surface);
-    }
-
-    .chat-head h2 {
-      margin: 0;
-      font-size: 15px;
-    }
-
-    .chat-head small {
-      color: var(--muted);
-      font-size: 11.5px;
-    }
-
-    .head-actions {
-      display: flex;
-      gap: 6px;
-    }
-
-    .icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--surface-soft);
-      color: var(--text);
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      font-size: 15px;
-      transition: .15s;
-    }
-
-    .icon-btn:hover {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-    }
-
-    .icon-btn.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      background: var(--surface-soft);
-    }
-
-    .row {
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
-      max-width: 100%;
-    }
-
-    .row.user {
-      flex-direction: row-reverse;
-    }
-
-    .avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      flex: 0 0 auto;
-      display: grid;
-      place-items: center;
-      font-size: 15px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-    }
-
-    .bubble {
-      max-width: min(82%, 600px);
-      padding: 10px 14px;
-      border-radius: 14px;
-      line-height: 1.65;
-      font-size: 14.5px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .row.bot .bubble {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-end-start-radius: 4px;
-    }
-
-    .row.user .bubble {
-      background: var(--primary);
-      color: #ffffff;
-      border-end-end-radius: 4px;
-    }
-
-    .row.system {
       justify-content: center;
     }
 
-    .row.system .bubble {
-      background: transparent;
-      border: 0;
-      color: var(--muted);
-      font-size: 12px;
+    main.has-messages {
+      justify-content: flex-start;
+    }
+
+    /* Hero */
+    .hero {
       text-align: center;
-      padding: 4px 8px;
+      margin: 24px 0 32px;
     }
 
-    .tools {
-      display: flex;
-      gap: 6px;
-      margin-top: 6px;
+    main.has-messages .hero {
+      display: none;
     }
 
-    .mini {
-      border: 1px solid var(--line);
-      background: var(--surface-soft);
-      color: var(--muted);
-      border-radius: 8px;
-      padding: 3px 8px;
-      font-size: 11px;
-      cursor: pointer;
-      font-family: inherit;
+    .hero-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      color: var(--red);
     }
 
-    .mini:hover {
+    .hero h2 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
       color: var(--text);
-      border-color: var(--primary);
     }
 
-    .typing {
-      display: inline-flex;
-      gap: 4px;
-      align-items: center;
-      padding: 4px 2px;
+    .hero-bar {
+      width: 48px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--red);
+      margin: 12px auto;
     }
 
-    .typing span {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--primary);
-      animation: blink 1.2s infinite;
+    .hero p {
+      margin: 0;
+      font-size: 16px;
+      color: var(--muted);
     }
 
-    .typing span:nth-child(2) {
-      animation-delay: .18s;
+    /* Messages */
+    .messages {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 24px;
+      flex: 1;
+      overflow-y: auto;
     }
 
-    .typing span:nth-child(3) {
-      animation-delay: .36s;
+    main.has-messages .messages {
+      display: flex;
     }
 
-    @keyframes blink {
-
-      0%,
-      80%,
-      100% {
-        opacity: .25;
-      }
-
-      40% {
-        opacity: 1;
-      }
+    .msg {
+      max-width: 82%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 15px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-wrap: break-word;
     }
 
-    .composer {
-      padding: 12px 14px;
-      border-top: 1px solid var(--line);
+    .msg.user {
+      align-self: flex-start;
+      background: var(--red);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.bot {
+      align-self: flex-end;
       background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+      border-bottom-left-radius: 4px;
     }
 
+    .msg.sys {
+      align-self: center;
+      background: #f1f5f9;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .msg-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .msg-action {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .msg-action:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    /* Input bar */
+    .sender-wrap {
+      position: sticky;
+      bottom: 16px;
+    }
+
+    .sender {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 18px 8px 8px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s ease;
+    }
+
+    .sender:focus-within {
+      border-color: var(--red);
+    }
+
+    .sender textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text);
+      max-height: 120px;
+      line-height: 1.5;
+      padding: 4px 0;
+    }
+
+    .icon-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .icon-circle:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .icon-circle.recording {
+      background: var(--red-soft);
+      border-color: var(--red);
+      color: var(--red);
+      animation: pulse 1.2s infinite;
+    }
+
+    .send-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: var(--red);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .send-circle:hover {
+      background: var(--red-hover);
+    }
+
+    .send-circle:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Quick chips */
     .chips {
       display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 10px;
-      scrollbar-width: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
     }
 
-    .chips::-webkit-scrollbar {
+    main.has-messages .chips {
       display: none;
     }
 
     .chip {
-      flex: 0 0 auto;
-      border: 1px solid var(--line);
-      background: var(--surface-soft);
-      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
       border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 12px;
-      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
       font-family: inherit;
-      transition: .15s;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+      transition: all 0.15s ease;
     }
 
     .chip:hover {
-      border-color: var(--primary);
-      background: var(--primary-soft);
+      border-color: var(--red);
+      color: var(--red);
+      transform: translateY(-1px);
     }
 
-    form.sender {
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
-    }
-
-    textarea#message {
-      flex: 1;
-      resize: none;
-      min-height: 44px;
-      max-height: 120px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--surface-soft);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14.5px;
-      line-height: 1.5;
-      outline: none;
-    }
-
-    textarea#message:focus {
-      border-color: var(--primary);
-      background: var(--surface);
-    }
-
-    .send-btn {
-      border: 0;
-      border-radius: 12px;
-      padding: 0 18px;
-      height: 44px;
-      cursor: pointer;
-      background: var(--primary);
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 14px;
-      font-family: inherit;
-      transition: .15s;
-    }
-
-    .send-btn:hover {
-      background: #0369a1;
-    }
-
-    .send-btn:disabled {
-      opacity: .55;
-      cursor: not-allowed;
-    }
-
-    /* Flights sidebar */
-    .side {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .flights-card {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      max-height: 580px;
-    }
-
-    .flights-card h3 {
-      margin: 0 0 10px;
-      font-size: 14px;
-      color: var(--text);
-    }
-
-    #flights {
-      overflow-y: auto;
-      flex: 1;
-    }
-
-    .flight {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 4px 8px;
-      padding: 10px 11px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--surface-soft);
-      margin-bottom: 8px;
-      cursor: pointer;
-      transition: .15s;
-    }
-
-    .flight:hover {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-    }
-
-    .flight .num {
-      font-weight: 700;
-      font-size: 13.5px;
-      direction: ltr;
-      text-align: right;
-    }
-
-    .flight .dest {
-      color: var(--muted);
-      font-size: 11.5px;
-    }
-
-    .flight .times {
-      grid-column: 1 / -1;
-      display: flex;
-      gap: 10px;
-      font-size: 11px;
-      color: var(--muted);
-      direction: ltr;
-      justify-content: flex-end;
-    }
-
-    .badge-status {
-      align-self: start;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      font-weight: 700;
-    }
-
-    .st-scheduled {
-      background: #e0f2fe;
-      color: #0369a1;
-    }
-
-    .st-delayed {
-      background: #fef3c7;
-      color: #92400e;
-    }
-
-    .st-cancelled {
-      background: #ffe4e6;
-      color: #be123c;
-    }
-
-    .st-boarding {
-      background: #d1fae5;
-      color: #065f46;
-    }
-
-    .st-departed,
-    .st-landed {
-      background: #f1f5f9;
-      color: #475569;
-    }
-
-    .footnote {
-      text-align: center;
-      color: var(--muted);
-      font-size: 11px;
-      margin: 6px 0 0;
-    }
-
-    .recording {
-      animation: pulse 1.1s infinite;
-      border-color: var(--danger);
+    .chip svg {
+      width: 17px;
+      height: 17px;
+      color: var(--red);
     }
 
     @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
 
-      0%,
-      100% {
-        box-shadow: 0 0 0 0 rgba(225, 29, 72, .35);
-      }
-
-      50% {
-        box-shadow: 0 0 0 7px rgba(225, 29, 72, 0);
-      }
+    @media (max-width: 600px) {
+      header { padding: 12px 16px; }
+      .hero h2 { font-size: 22px; }
+      .msg { max-width: 92%; }
     }
   </style>
 </head>
-
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="logo">✈</div>
-        <div>
-          <h1>AeroAssist-TN</h1>
-          <p>مساعد المطار بالدارجة التونسية · نص وصوت</p>
-        </div>
+  <header>
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#c8102e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2v4M9 6h6l-1 6h-4L9 6zM8 22l2-10h4l2 10M4 22h16"/>
+      </svg>
+      <div class="brand-text">
+        <h1>مطار تونس قرطاج</h1>
+        <span>المساعد الذكي · <span class="dot" id="health-dot"></span> <span id="health-text">متصل</span></span>
       </div>
-      <div class="status">
-        <span class="pill"><span class="dot" id="health-dot"></span><span id="health-text">جارٍ الاتصال…</span></span>
-        <span class="pill sim">بيانات محاكاة</span>
-      </div>
-    </header>
-
-    <div class="grid">
-      <section class="card chat">
-        <div class="chat-head">
-          <div>
-            <h2>مساعد المطار</h2>
-            <small id="session-label">جلسة جديدة</small>
-          </div>
-          <div class="head-actions">
-            <button class="icon-btn" id="speak-btn" title="قراءة الردود صوتياً" aria-label="قراءة الردود">🔊</button>
-            <button class="icon-btn" id="clear-btn" title="محادثة جديدة" aria-label="محادثة جديدة">✚</button>
-          </div>
-        </div>
-
-        <div class="messages" id="messages" aria-live="polite"></div>
-
-        <div class="composer">
-          <div class="chips" id="chips">
-            <button class="chip" data-text="باب الرحلة TU720 وين؟">باب TU720</button>
-            <button class="chip" data-text="وقتاش تقلع الرحلة AF1185؟">وقت AF1185</button>
-            <button class="chip" data-text="قداش الوزن المسموح بيه في الكابينة؟">وزن الكابينة</button>
-            <button class="chip" data-text="ويفي موجود في الترمينال؟">ويفي</button>
-            <button class="chip" data-text="نجم ناخذ سائل معايا في الكابينة؟">سوائل</button>
-          </div>
-          <form class="sender" id="chat-form">
-            <textarea id="message" rows="1" placeholder="اكتب سؤالك بالدارجة أو اضغط 🎙️…"
-              aria-label="رسالتك"></textarea>
-            <button type="button" class="icon-btn" id="mic" title="تسجيل صوتي" aria-label="تسجيل صوتي">🎙️</button>
-            <button type="submit" class="send-btn" id="send">إرسال</button>
-          </form>
-        </div>
-      </section>
-
-      <aside class="side">
-        <section class="card flights-card">
-          <h3>رحلات اليوم (محاكاة)</h3>
-          <div id="flights"></div>
-          <p class="footnote">اضغط على أي رحلة للسؤال عنها</p>
-        </section>
-      </aside>
     </div>
-  </div>
+
+    <div class="header-actions">
+      <button class="pill-btn" id="speak-btn" type="button" title="قراءة الردود صوتياً">🔊 صوت</button>
+      <button class="pill-btn" id="clear-btn" type="button"><span style="color:var(--red);font-weight:800">+</span> محادثة جديدة</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-label="ترحيب">
+      <svg class="hero-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+      </svg>
+      <h2>أهلا بيك في مطار تونس قرطاج</h2>
+      <div class="hero-bar"></div>
+      <p>كيفاش نجم نعاونك اليوم؟</p>
+    </section>
+
+    <div class="messages" id="messages" aria-live="polite"></div>
+
+    <div class="sender-wrap">
+      <form class="sender" id="chat-form">
+        <textarea id="message" rows="1" placeholder="اسألني على رحلتك..." aria-label="اكتب رسالتك"></textarea>
+        <button type="button" class="icon-circle" id="mic" title="تسجيل صوتي" aria-label="تسجيل صوتي">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </button>
+        <button type="submit" class="send-circle" id="send" title="إرسال" aria-label="إرسال">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+          </svg>
+        </button>
+      </form>
+
+      <div class="chips" id="chips">
+        <button type="button" class="chip" data-text="وقتاش رحلتي؟">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          وقتاش رحلتي؟
+        </button>
+        <button type="button" class="chip" data-text="شنوة نجم نهز معايا؟">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
+          شنوة نجم نهز معايا؟
+        </button>
+        <button type="button" class="chip" data-text="كيفاش نوصل للمطار؟">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+          كيفاش نوصل للمطار؟
+        </button>
+      </div>
+    </div>
+  </main>
 
   <script>
     const $ = (id) => document.getElementById(id);
+    const main = $("main");
     const messages = $("messages");
     const form = $("chat-form");
     const input = $("message");
     const sendBtn = $("send");
-    const healthDot = $("health-dot");
-    const healthText = $("health-text");
+    const micBtn = $("mic");
 
-    let sessionId = "web-" + Math.random().toString(36).slice(2, 10);
-    let speaking = false;
-    let busy = false;
+    let sessionId = "s_" + Math.random().toString(36).slice(2, 8);
+    let autoSpeak = false;
+    let currentAudio = null;
 
-    $("session-label").textContent = "جلسة " + sessionId.slice(-4);
+    function addMsg(role, text) {
+      main.classList.add("has-messages");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
 
-    function el(tag, cls, text) {
-      const node = document.createElement(tag);
-      if (cls) node.className = cls;
-      if (text !== undefined) node.textContent = text;
-      return node;
-    }
+      if (role === "bot") {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
 
-    function addMessage(role, text) {
-      const row = el("div", "row " + role);
-      if (role !== "system") {
-        row.appendChild(el("div", "avatar", role === "bot" ? "🤖" : "🧑"));
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "msg-action";
+        copyBtn.textContent = "نسخ";
+        copyBtn.onclick = () => navigator.clipboard?.writeText(text);
+
+        const ttsBtn = document.createElement("button");
+        ttsBtn.type = "button";
+        ttsBtn.className = "msg-action";
+        ttsBtn.textContent = "🔊 سماع";
+        ttsBtn.onclick = () => speak(text);
+
+        actions.append(copyBtn, ttsBtn);
+        div.appendChild(actions);
       }
-      const bubble = el("div", "bubble", text);
-      row.appendChild(bubble);
-      messages.appendChild(row);
-      messages.scrollTop = messages.scrollHeight;
-      return bubble;
+
+      messages.appendChild(div);
+      div.scrollIntoView({ behavior: "smooth", block: "end" });
+      return div;
     }
 
-    function typingBubble() {
-      const row = el("div", "row bot");
-      row.appendChild(el("div", "avatar", "🤖"));
-      const bubble = el("div", "bubble");
-      const dots = el("div", "typing");
-      dots.innerHTML = "<span></span><span></span><span></span>";
-      bubble.appendChild(dots);
-      row.appendChild(bubble);
-      messages.appendChild(row);
-      messages.scrollTop = messages.scrollHeight;
-      return row;
+    async function speak(text) {
+      try {
+        if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        currentAudio = new Audio(URL.createObjectURL(blob));
+        currentAudio.play();
+      } catch (_) {}
     }
 
     async function send(text) {
-      text = (text || "").trim();
-      if (!text || busy) return;
-      busy = true;
-      sendBtn.disabled = true;
-      addMessage("user", text);
+      const clean = text.trim();
+      if (!clean) return;
       input.value = "";
-      autosize();
-      const pending = typingBubble();
+      input.style.height = "auto";
+      addMsg("user", clean);
+      sendBtn.disabled = true;
+
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, session_id: sessionId })
+          body: JSON.stringify({ session_id: sessionId, message: clean })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "خطأ في الخادم");
-        pending.remove();
-        const bubble = addMessage("bot", data.response);
-        const tools = el("div", "tools");
-        const copy = el("button", "mini", "نسخ");
-        copy.onclick = () => navigator.clipboard.writeText(data.response).then(() => copy.textContent = "تم النسخ ✓");
-        const replay = el("button", "mini", "🔊 سماع");
-        replay.onclick = () => speak(data.response);
-        tools.appendChild(copy);
-        tools.appendChild(replay);
-        bubble.appendChild(tools);
-        if (speaking) speak(data.response);
+        if (!res.ok) {
+          addMsg("sys", data.detail || "تعذّر الاتصال بالخادم.");
+        } else {
+          addMsg("bot", data.response);
+          if (autoSpeak) speak(data.response);
+        }
       } catch (err) {
-        pending.remove();
-        addMessage("system", "تعذّر الاتصال: " + err.message);
-        setHealth(false);
+        addMsg("sys", "تعذّر الاتصال: " + err.message);
       } finally {
-        busy = false;
         sendBtn.disabled = false;
         input.focus();
       }
     }
 
-    function autosize() {
-      input.style.height = "auto";
-      input.style.height = Math.min(120, input.scrollHeight) + "px";
-    }
-
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
       send(input.value);
     });
-    input.addEventListener("input", autosize);
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
+
+    input.addEventListener("input", () => {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 120) + "px";
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
         send(input.value);
       }
     });
@@ -715,205 +543,69 @@
       chip.addEventListener("click", () => send(chip.dataset.text));
     });
 
-    function setHealth(ok) {
-      healthDot.className = "dot " + (ok ? "ok" : "err");
-      healthText.textContent = ok ? "متصل" : "غير متاح";
-    }
-
-    async function loadHealth() {
-      try {
-        const res = await fetch("/health");
-        const data = await res.json();
-        setHealth(true);
-        healthText.textContent = "متصل · " + (data.flights || 0) + " رحلة";
-      } catch {
-        setHealth(false);
-      }
-    }
-
-    const STATUS_LABEL = {
-      scheduled: "مقررة", delayed: "متأخرة", cancelled: "ملغاة",
-      boarding: "في طور الركوب", departed: "قلعت", landed: "وصلت"
-    };
-
-    async function loadFlights() {
-      const box = $("flights");
-      box.innerHTML = "<p class='footnote'>جارٍ التحميل…</p>";
-      try {
-        const res = await fetch("/flights?limit=12");
-        const data = await res.json();
-        box.innerHTML = "";
-        data.forEach((f) => {
-          const card = el("div", "flight");
-          card.innerHTML =
-            "<div><div class='num'>" + f.flight_number + "</div>" +
-            "<div class='dest'>" + (f.destination || "") + " · " + (f.terminal || "—") + "</div></div>" +
-            "<span class='badge-status st-" + f.status + "'>" + (STATUS_LABEL[f.status] || f.status) + "</span>" +
-            "<div class='times'><span>🛫 " + (f.estimated_departure || "—") + "</span>" +
-            "<span>🚪 " + (f.gate || "—") + "</span>" +
-            (f.delay_minutes ? "<span>⏱ +" + f.delay_minutes + " د</span>" : "") + "</div>";
-          card.onclick = () => send("باب الرحلة " + f.flight_number + " وين؟");
-          box.appendChild(card);
-        });
-      } catch {
-        box.innerHTML = "<p class='footnote'>تعذّر تحميل الرحلات.</p>";
-      }
-    }
-
-    async function speak(text) {
-      try {
-        const res = await fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text })
-        });
-        if (res.ok) {
-          const blob = await res.blob();
-          new Audio(URL.createObjectURL(blob)).play();
-          return;
-        }
-      } catch { /* fallback to browser speech */ }
-      if (!("speechSynthesis" in window)) return;
-      speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "ar-TN";
-      utterance.rate = .98;
-      speechSynthesis.speak(utterance);
-    }
-
     $("speak-btn").addEventListener("click", () => {
-      speaking = !speaking;
-      $("speak-btn").classList.toggle("active", speaking);
-      $("speak-btn").textContent = speaking ? "🔈" : "🔊";
-      if (!speaking && "speechSynthesis" in window) speechSynthesis.cancel();
+      autoSpeak = !autoSpeak;
+      $("speak-btn").classList.toggle("active", autoSpeak);
     });
 
     $("clear-btn").addEventListener("click", () => {
-      sessionId = "web-" + Math.random().toString(36).slice(2, 10);
-      $("session-label").textContent = "جلسة " + sessionId.slice(-4);
+      sessionId = "s_" + Math.random().toString(36).slice(2, 8);
       messages.innerHTML = "";
-      addMessage("system", "محادثة جديدة. جميع بيانات الرحلات محاكاة.");
+      main.classList.remove("has-messages");
       input.focus();
     });
 
-    let recorder = null;
-    const mic = $("mic");
-
-    async function startRecording() {
-      const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-      let stream = null;
-      let lastError = null;
-      for (const constraints of [{ audio: audioConstraints }, { audio: true }]) {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia(constraints);
-          break;
-        } catch (err) {
-          lastError = err;
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        if (res.ok) {
+          $("health-dot").className = "dot ok";
+          $("health-text").textContent = "متصل";
+          return;
         }
+      } catch (_) {}
+      $("health-dot").className = "dot err";
+      $("health-text").textContent = "غير متصل";
+    }
+    checkHealth();
+
+    // Voice recording
+    let mediaRecorder = null;
+    let chunks = [];
+    micBtn.addEventListener("click", async () => {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        micBtn.classList.remove("recording");
+        return;
       }
-      if (!stream) {
-        try {
-          const devices = await navigator.mediaDevices.enumerateDevices();
-          const inputs = devices.filter((d) => d.kind === "audioinput" && d.deviceId);
-          inputs.sort((a, b) => (/cable|virtual/i.test(a.label) ? 1 : 0) - (/cable|virtual/i.test(b.label) ? 1 : 0));
-          for (const dev of inputs) {
-            try {
-              stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: dev.deviceId } } });
-              break;
-            } catch (err) {
-              lastError = err;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(chunks, { type: "audio/webm" });
+          const body = new FormData();
+          body.append("file", blob, "voice.webm");
+          try {
+            const res = await fetch("/api/transcribe", { method: "POST", body });
+            const data = await res.json();
+            if (!res.ok) {
+              addMsg("sys", data.detail || "ما سمعتكش مليح، تنجم تعاود؟");
+            } else if (data.text) {
+              send(data.text);
             }
+          } catch (err) {
+            addMsg("sys", "تعذّر تحويل الصوت.");
           }
-        } catch { /* ignore enumerateDevices errors */ }
-      }
-      if (!stream) {
-        throw lastError || new Error("Could not start audio source");
-      }
-      let trackLabel = stream.getAudioTracks()[0]?.label || "";
-      if (/cable|virtual/i.test(trackLabel)) {
-        try {
-          const devices = await navigator.mediaDevices.enumerateDevices();
-          const physical = devices.find(
-            (d) => d.kind === "audioinput" && d.deviceId && d.label && !/cable|virtual/i.test(d.label)
-          );
-          if (physical) {
-            stream.getTracks().forEach((t) => t.stop());
-            stream = await navigator.mediaDevices.getUserMedia({
-              audio: { deviceId: { exact: physical.deviceId } }
-            });
-            trackLabel = stream.getAudioTracks()[0]?.label || trackLabel;
-          }
-        } catch { /* keep initial stream */ }
-      }
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
-      const mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      const chunks = [];
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) chunks.push(event.data);
-      };
-      mediaRecorder.start(250);
-      recorder = { stream, mediaRecorder, chunks, mimeType: mediaRecorder.mimeType || "audio/webm", trackLabel: trackLabel || "الميكروفون" };
-      return recorder.trackLabel;
-    }
-
-    async function stopRecording() {
-      const current = recorder;
-      recorder = null;
-      if (!current) return;
-      await new Promise((resolve) => {
-        current.mediaRecorder.onstop = resolve;
-        current.mediaRecorder.stop();
-      });
-      current.stream.getTracks().forEach((track) => track.stop());
-      const blob = new Blob(current.chunks, { type: current.mimeType });
-      if (blob.size < 500) {
-        addMessage("system", "التسجيل قصير جداً أو فارغ. حاول مجدداً.");
-        return;
-      }
-      const ext = current.mimeType.includes("ogg") ? "ogg" : "webm";
-      const file = new File([blob], "recording." + ext, { type: current.mimeType });
-      addMessage("system", "جارٍ تحويل الصوت إلى نص…");
-      try {
-        const body = new FormData();
-        body.append("file", file);
-        const res = await fetch("/api/transcribe", { method: "POST", body });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "خطأ");
-        if (!data.text?.trim()) throw new Error("لم يتم التعرف على كلام");
-        send(data.text);
+        };
+        mediaRecorder.start();
+        micBtn.classList.add("recording");
       } catch (err) {
-        addMessage("system", "تعذّر التحويل الصوتي: " + err.message);
-      }
-    }
-
-    mic.addEventListener("click", async () => {
-      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-        addMessage("system", "المتصفح ما يدعمش التسجيل الصوتي.");
-        return;
-      }
-      if (recorder) {
-        mic.classList.remove("recording");
-        mic.textContent = "🎙️";
-        await stopRecording();
-        return;
-      }
-      try {
-        const label = await startRecording();
-        mic.classList.add("recording");
-        mic.textContent = "⏹️";
-        addMessage("system", "بدأ التسجيل (" + label + ")… اضغط ⏹️ للتوقف.");
-      } catch (err) {
-        addMessage("system", "تعذّر الوصول إلى الميكروفون: " + err.message);
+        addMsg("sys", "تعذّر الوصول إلى الميكروفون.");
       }
     });
-
-    addMessage("system", "مرحبا! اكتب سؤالك أو استعمل الميكروفون. جميع الرحلات محاكاة.");
-    loadHealth();
-    loadFlights();
-    input.focus();
   </script>
 </body>
-
 </html>
