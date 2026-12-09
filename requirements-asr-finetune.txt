@@ -1,0 +1,9 @@
+# Whisper Derja fine-tuning (Kaggle/Colab GPU). Torch is not pinned: use the one preinstalled with CUDA.
+transformers==4.57.6
+datasets==3.6.0
+accelerate>=1.2,<2
+jiwer>=3.0,<5
+soundfile>=0.12
+librosa>=0.10
+ctranslate2==4.6.0
+faster-whisper==1.2.1

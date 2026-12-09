@@ -1,6 +1,7 @@
 
 """Speech recognition with Tunisian Derja Whisper."""
 
+import os
 import time
 
 from pathlib import Path
@@ -12,7 +13,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 CACHE_DIR = ROOT / "models" / "hf-cache" / "hub"
 
-DERJA_MODEL = (
+# Set AEROASSIST_ASR_MODEL to a local folder or Hub id to use the model
+# fine-tuned with src/asr/finetune (CTranslate2 format).
+DERJA_MODEL = os.environ.get(
+    "AEROASSIST_ASR_MODEL",
     "TheBiggyBang/whisper-small-tunisian-derja-ct2"
 )
 
