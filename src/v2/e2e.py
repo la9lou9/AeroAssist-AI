@@ -26,8 +26,8 @@ import joblib
 import numpy as np
 import pycrfsuite
 
-from src.v2.data import MODELS_V2, PROCESSED_V2, RAW_V2, REPORTS_V2, read_jsonl, write_json
-from src.v2.dialogue import API_ACTIONS, RuleDialogueManager
+from src.v2.data import MODELS_V2, PROCESSED_V2, REPORTS_V2, read_jsonl, write_json
+from src.v2.dialogue import RuleDialogueManager
 from src.v2.nlg import factual_metrics, template_response
 from src.v2.preprocess import Preprocessor
 from src.v2.text import normalize_for_model, tokenize_with_offsets

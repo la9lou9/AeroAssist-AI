@@ -14,7 +14,6 @@ Usage::
 from __future__ import annotations
 
 import argparse
-import itertools
 import math
 import random
 import time

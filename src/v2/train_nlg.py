@@ -113,8 +113,8 @@ def generate_predictions(model, tokenizer, rows: list[dict], device, batch_size:
 
 
 def metrics(rows: list[dict], predictions: list[str]) -> dict:
-    from sacrebleu.metrics import BLEU, CHRF
     from rouge_score import rouge_scorer
+    from sacrebleu.metrics import BLEU, CHRF
 
     bleu = BLEU()
     chrf = CHRF()

@@ -26,7 +26,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
@@ -458,6 +457,7 @@ class HybridKnowledge:
             return False
         try:
             import chromadb
+
             from src.v2.rag import E5Encoder
 
             self._encoder = E5Encoder()
@@ -565,6 +565,7 @@ class NLUPipeline:
         try:
             import torch
             from transformers import AutoTokenizer
+
             from src.v2.train_transformer import MultiTaskClassifier
 
             payload = torch.load(ckpt_path, map_location="cpu")
@@ -1131,8 +1132,8 @@ def _primary_tts_engine():
 
     global TTS_ENGINE
     if TTS_ENGINE is None:
-        from src.v2.nlg import _load_dotenv
         from src.v2 import tts as tts_module
+        from src.v2.nlg import _load_dotenv
 
         _load_dotenv()
         provider = os.environ.get("TTS_PROVIDER", "fish").strip().lower()

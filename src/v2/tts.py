@@ -36,8 +36,8 @@ class XTTSAdapter:
 
     def _load(self) -> None:
         try:
-            from TTS.api import TTS
             from huggingface_hub import hf_hub_download
+            from TTS.api import TTS
         except Exception as error:  # pragma: no cover - optional dependency
             raise RuntimeError(
                 "Coqui TTS is not installed. Install a compatible TTS build in a "

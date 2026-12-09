@@ -13,16 +13,15 @@ from __future__ import annotations
 
 import argparse
 import collections
-import json
 import random
 import time
 from pathlib import Path
 
 import numpy as np
 import torch
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 
 from src.v2.data import MODELS_V2, PROCESSED_V2, REPORTS_V2, TASKS, read_jsonl, write_json
 from src.v2.preprocess import Preprocessor

@@ -17,8 +17,6 @@ import collections
 import hashlib
 import itertools
 import json
-import re
-import unicodedata
 from pathlib import Path
 
 from src.v2.data import (
@@ -35,7 +33,7 @@ from src.v2.data import (
     write_json,
     write_jsonl,
 )
-from src.v2.text import bio_from_entities, delexicalize, normalize_for_model, tokenize_with_offsets
+from src.v2.text import bio_from_entities, delexicalize, normalize_for_model
 
 ACTION_SLOTS = {
     "get_gate": ("FLIGHT_NUMBER",),

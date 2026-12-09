@@ -23,7 +23,15 @@ import torch
 from rank_bm25 import BM25Okapi
 from transformers import AutoModel, AutoModelForSequenceClassification, AutoTokenizer
 
-from src.v2.data import MODELS_V2, PROCESSED_V2, RAW_V2, REPORTS_V2, load_knowledge, read_jsonl, write_json
+from src.v2.data import (
+    MODELS_V2,
+    PROCESSED_V2,
+    RAW_V2,
+    REPORTS_V2,
+    load_knowledge,
+    read_jsonl,
+    write_json,
+)
 from src.v2.preprocess import Preprocessor
 from src.v2.text import tokenize_with_offsets
 

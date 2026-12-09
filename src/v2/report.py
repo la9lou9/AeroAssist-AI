@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 from datetime import date
-from pathlib import Path
 
 from src.v2.data import PROCESSED_V2, REPORTS_V2, ROOT
 

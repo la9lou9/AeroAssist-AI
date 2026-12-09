@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from src.v2.text import arabizi_to_arabic, is_protected, normalize_for_model, tokenize_with_offsets
+from src.v2.text import is_protected, normalize_for_model, tokenize_with_offsets
 
 _WHITESPACE = re.compile(r"\s+")
 

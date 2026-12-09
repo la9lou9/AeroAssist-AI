@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import math
 import os
 import re
 import unicodedata
@@ -564,8 +563,8 @@ def evaluate_templates(rows: list[dict], limit: int | None = None) -> dict:
         )
 
     try:
-        from sacrebleu.metrics import BLEU, CHRF
         from rouge_score import rouge_scorer
+        from sacrebleu.metrics import BLEU, CHRF
 
         bleu = BLEU()
         chrf = CHRF()

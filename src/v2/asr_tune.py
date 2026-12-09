@@ -172,7 +172,7 @@ def main() -> None:
     best_cfg = APP_BEFORE
     best = run(best_cfg)
     candidates_by_stage = [
-        ("langue / anti-répétition", lambda c: [replace(c, language=l, no_repeat_ngram_size=n) for l in (None, "ar") for n in (0, 3)]),
+        ("langue / anti-répétition", lambda c: [replace(c, language=lang, no_repeat_ngram_size=n) for lang in (None, "ar") for n in (0, 3)]),
         ("taille du faisceau", lambda c: [replace(c, num_beams=b) for b in (1, 5)]),
         ("détection de voix (Silero VAD)", lambda c: [replace(c, use_vad=v) for v in (False, True)]),
         ("amorce de texte (prompt)", lambda c: [replace(c, prompt=p) for p in (None, "codeswitch", "airport")]),

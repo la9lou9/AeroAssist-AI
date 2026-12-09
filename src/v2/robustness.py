@@ -16,7 +16,6 @@ from collections import defaultdict
 from pathlib import Path
 
 import joblib
-import numpy as np
 from sklearn.metrics import accuracy_score, f1_score
 
 from src.v2.data import MODELS_V2, PROCESSED_V2, REPORTS_V2, TASKS, read_jsonl, write_json
