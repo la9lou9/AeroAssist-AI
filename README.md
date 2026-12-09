@@ -8,11 +8,36 @@ NLU multi-tâches · NER · gestion de dialogue · RAG hybride · agent LLM avec
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.1.2%2Bcu118-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
 ![Transformers](https://img.shields.io/badge/Transformers-4.44.2-FFD21E?style=flat-square&logo=huggingface&logoColor=black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=flat-square&logo=fastapi&logoColor=white)
+![CI](https://github.com/medaminesalhi/AeroAssist-AI/actions/workflows/ci.yml/badge.svg?branch=aeroassist-tn-v2)
 
 > **Projet académique :** les vols sont simulés. Les informations produites ne constituent pas des informations de vol en temps réel.
 
+## Démarrage rapide
+
+```bash
+git clone --branch aeroassist-tn-v2 https://github.com/medaminesalhi/AeroAssist-AI.git
+cd AeroAssist-AI
+python -m venv .venv && source .venv/bin/activate
+
+# Démo texte/vols sans GPU ni torche (léger) :
+python -m pip install -r requirements-dev.txt
+
+# Ou pile complète (entraînement + STT/TTS) :
+# python -m pip install -r requirements-v2.txt
+
+cp .env.example .env          # facultatif : clés OpenRouter / Fish Audio
+python -m uvicorn src.v2.api:app --reload
+# http://127.0.0.1:8000  ·  /docs
+```
+
+Sans clé `OPENROUTER_API_KEY`, `/api/chat` répond quand même : le manager de
+dialogue à règles, SQLite et les templates ancrés remplacent l'agent LLM.
+Sans GPU, le STT et le TTS local sont indisponibles, mais le texte, les vols et
+le RAG fonctionnent.
+
 ## Sommaire
 
+- [Démarrage rapide](#démarrage-rapide)
 - [Vue d'ensemble](#1-vue-densemble)
 - [Architecture](#2-architecture)
 - [Structure du dépôt](#3-structure-du-dépôt)
@@ -24,6 +49,7 @@ NLU multi-tâches · NER · gestion de dialogue · RAG hybride · agent LLM avec
 - [Entraînement et évaluation](#9-entraînement-et-évaluation)
 - [Résultats](#10-résultats)
 - [Limites et licences](#11-limites-et-licences)
+- [Développement et qualité](#12-développement-et-qualité)
 
 ## 1. Vue d'ensemble
 
@@ -111,10 +137,20 @@ AeroAssist-AI/
 ├── models/v2/                # classical · neural · transformer · ner · nlg · rag · asr
 ├── reports/v2/               # métriques JSON/MD, logs
 ├── scripts/kaggle_qwen_sft/  # entraînement Qwen sur Kaggle (GPU)
-├── tests/                    # tests pytest (texte, dialogue)
-├── requirements-v2.txt
+├── tests/                    # pytest : texte, dialogue, ASR, API (smoke)
+├── .github/workflows/ci.yml  # CI : ruff + compileall + pytest (3.10 / 3.12)
+├── pyproject.toml            # métadonnées, extras, ruff, pytest
+├── Makefile                  # install · dev · test · lint · api · prepare
+├── requirements-v2.txt       # pile complète
+├── requirements-dev.txt      # environnement léger (tests + démo texte)
 └── .env.example              # variables : OpenRouter, Fish Audio, choix du TTS
 ```
+
+> `data/raw/` et `models/` ne sont pas versionnés (corpus et poids lourds). Un
+> clone neuf démarre donc en **mode dégradé** : vols simulés + document Tunisair
+> approuvé + NLU à règles/classique. Déposez le corpus dans `data/raw/v2/` puis
+> lancez `python -m src.v2.prepare` pour activer les 224 passages de la base de
+> connaissances et les sous-datasets.
 
 ## 4. Données
 
@@ -167,7 +203,7 @@ scripts/kaggle_qwen_sft/).
 | NLU neuronale | BiLSTM et CNN entraînés de zéro | models/v2/neural/*.pt |
 | NLU Transformer | UBC-NLP/MARBERTv2, encodeur partagé + 4 têtes | models/v2/transformer/UBC-NLP__MARBERTv2_multitask.pt |
 | NER | CRF (pycrfsuite) + regex pour vols et heures | models/v2/ner/crf.crfsuite |
-| RAG | BM25 + intfloat/multilingual-e5-small, fusion RRF (k = 60) ; rerank cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 évalué dans rag.py | models/v2/rag/e5_api_documents.npz |
+| RAG | BM25 + intfloat/multilingual-e5-small, fusion RRF (k = 60) ; rerank cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 évalué dans rag.py | API : index Chroma dans data/processed/v2/chroma_db/ · éval : models/v2/rag/e5_documents.npz |
 | Génération | agent LangChain via OpenRouter (modèle par défaut google/gemini-4-hydrogen) ; repli templates ancrés ; mT5-small ; Qwen2.5-0.5B + LoRA (essai) | models/v2/nlg/ |
 | STT | TheBiggyBang/whisper-small-tunisian-derja (fp16) + Silero VAD v6 + faisceau de 5 + prompt de style ; correction non destructive ; replis openai/whisper-small et linagora/linto-asr-ar-tn-0.1 (Vosk) | cache Hugging Face, models/v2/asr/decoding.json |
 | TTS | Fish Audio s3-pro-free (cloud) ; replis Edge-TTS ar-TN-ReemNeural puis synthèse du navigateur ; Ghazouaniwala/silma-tts-derja (F5-TTS, local) en option | src/v2/tts.py |
@@ -184,13 +220,15 @@ NLU/NER, et deux outils.
 
 BM25 sur les textes normalisés et tokenisés (prise en charge de l'arabe et de l'Arabizi).
 
-E5-small : embeddings denses de la question (query:) et des passages (passage:). Les
-vecteurs des passages sont mis en cache dans models/v2/rag/e5_api_documents.npz.
+E5-small : embeddings denses de la question (query:) et des passages (passage:). L'API
+persiste l'index dans Chroma (`data/processed/v2/chroma_db/`) ; l'évaluation hors ligne
+(`rag.py`) met les vecteurs en cache dans `models/v2/rag/e5_documents.npz`.
 
 Fusion RRF des 30 meilleurs résultats de chaque méthode, puis les top_k premiers passages
-sont renvoyés. Si E5 n'est pas disponible, BM25 seul prend le relais.
+sont renvoyés. Si E5/Chroma n'est pas disponible, BM25 seul prend le relais.
 
-Base indexée : 225 documents.
+Base indexée : 225 documents lorsque `data/raw/v2/knowledge_base.jsonl` est présent ;
+sinon 1 document officiel (`data/knowledge/approved/`).
 
 224 passages couvrant une trentaine de thèmes : bagages, poids en soute, suppléments, contrôle,
 liquides, batteries, objets interdits, réservation, modification, annulation, remboursement,
@@ -229,43 +267,51 @@ La documentation OpenAPI est disponible sur [`/docs`](http://127.0.0.1:8000/docs
 
 ## 8. Installation et démarrage
 
-```powershell
-# Environnement testé : Python 3.10, torch 2.1.2+cu118, transformers 4.44.2
-python -m pip install --dry-run -r requirements-v2.txt
-# Si les changements proposés sont compatibles avec votre environnement :
+Environnement testé : Python 3.10, torch 2.1.2+cu118, transformers 4.44.2.
+
+```bash
+# Pile complète (entraînement, STT/TTS) :
 python -m pip install -r requirements-v2.txt
 
-# Configuration : copier puis remplir
-Copy-Item .env.example .env
+# Ou environnement léger pour la démo texte/vols et les tests :
+python -m pip install -r requirements-dev.txt
+
+# Configuration : copier puis remplir (facultatif pour la démo texte)
+cp .env.example .env
 ```
+
+Sous PowerShell, remplacer `cp` par `Copy-Item` et activer l'encodage UTF-8 avec
+`$env:PYTHONIOENCODING = 'utf-8'`.
 
 Variables de .env :
 
 | Variable | Rôle |
 | --- | --- |
-| OPENROUTER_API_KEY, OPENROUTER_MODEL, OPENROUTER_BASE_URL | agent LLM ; sans clé, repli automatique sur les templates |
+| OPENROUTER_API_KEY, OPENROUTER_MODEL, OPENROUTER_BASE_URL | agent LLM ; sans clé, repli automatique sur le manager à règles + templates |
 | TTS_PROVIDER | fish (défaut), silma ou edge |
 | FISH_API_KEY, FISH_TTS_MODEL, FISH_VOICE_ID, FISH_TIMEOUT | Fish Audio ; s3-pro-free passe par une file d'attente (~60 s mesurées pour une phrase) |
 
 .env est ignoré par git : ne jamais y committer de clé.
 
-```powershell
-$env:PYTHONIOENCODING = 'utf-8'
-python -m src.v2.prepare                         # audit + sous-datasets (une fois)
+```bash
+python -m src.v2.prepare                         # audit + sous-datasets (corpus requis)
 python -m uvicorn src.v2.api:app --reload        # http://127.0.0.1:8000  ·  /docs
 ```
 
 Dans un second terminal, pendant que l'API tourne :
 
-```powershell
+```bash
 python -m src.v2.gradio_app                      # http://127.0.0.1:7860
 ```
+
+Les mêmes tâches sont disponibles via `make` : `make dev`, `make test`,
+`make lint`, `make api`, `make gradio`, `make prepare`.
 
 ## 9. Entraînement et évaluation
 
 Les commandes suivantes sont celles du projet ; les expériences sont indépendantes et ne sont pas nécessaires pour démarrer la démo si les modèles sont déjà disponibles.
 
-```powershell
+```bash
 python -m src.v2.train_classical                         # NLU classique (sélection sur validation)
 python -m src.v2.train_neural --epochs 5                 # BiLSTM / CNN
 python -m src.v2.train_transformer --epochs 1 --batch-size 16
@@ -385,3 +431,23 @@ Résultat final sur les **593 énoncés held-out** (`reports/v2/asr_tuning.md`) 
 - [SLURP-TN](https://huggingface.co/datasets/Elyadata/SLURP-TN)
 - [Fish Audio — documentation](https://docs.fish.audio/)
 - [OpenRouter — documentation](https://openrouter.ai/docs)
+
+## 12. Développement et qualité
+
+```bash
+make dev            # pytest + ruff + deps légères
+make test           # suite pytest (texte, dialogue, ASR, API)
+make lint           # ruff check src tests scripts
+make format         # ruff format
+make api            # uvicorn --reload
+```
+
+- **Tests** : `tests/` couvre la normalisation/alignement BIO, le manager de
+  dialogue, la correction ASR et un smoke test de l'API (santé, vols, RAG,
+  repli sans clé LLM).
+- **CI** : `.github/workflows/ci.yml` exécute `ruff`, `compileall` et `pytest`
+  sur Python 3.10 et 3.12 à chaque push / pull request.
+- **Mode dégradé testé** : le service doit démarrer sans `data/raw/v2`, sans
+  checkpoints et sans `OPENROUTER_API_KEY`. Les tests le vérifient explicitement.
+- **Convention** : une seule évaluation sur le split test ; les choix
+  d'hyperparamètres se font sur la validation.

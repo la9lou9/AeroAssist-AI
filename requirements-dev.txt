@@ -5,6 +5,7 @@ pytest-cov
 httpx
 ruff
 fastapi
+uvicorn[standard]
 pydantic>=2
 python-multipart
 rank-bm25
